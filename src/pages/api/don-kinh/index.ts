@@ -183,8 +183,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       // Backward compatibility: if new cost fields not provided use ax_mp/ax_mt
-  const lensCost = (req.body as any).gianhap_trong ?? 0;
-  const frameCost = (req.body as any).gianhap_gong ?? 0;
+      const lensCost = Math.max(0, Math.round(Number((req.body as any).gianhap_trong ?? (req.body as any).ax_mp) || 0));
+      const frameCost = Math.max(0, Math.round(Number((req.body as any).gianhap_gong ?? (req.body as any).ax_mt) || 0));
 
       // === Resolve FK IDs from text names ===
       const useFk = await checkFkColumns();
@@ -280,17 +280,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           });
           inventoryWarnings.push(...invResult.warnings);
 
-          // Cập nhật lại giá vốn & lãi bằng giá vốn BÌNH QUÂN THỰC TẾ lấy từ kho
-          // (thay cho giá do frontend tự truyền lên) — chỉ áp dụng cho phần có dữ liệu kho.
-          const realLensCost = invResult.giaVonTrong ?? lensCost;
-          const realFrameCost = invResult.giaVonGong ?? frameCost;
-          if (invResult.giaVonTrong !== undefined || invResult.giaVonGong !== undefined) {
-            const newLai = (typeof lai === 'number' && !isNaN(lai as number))
-              ? lai
-              : calcKinhProfit(giatrong, giagong, realLensCost, realFrameCost);
+          // Cập nhật giá vốn & lãi bằng giá vốn BÌNH QUÂN THỰC TẾ từ kho khi có (> 0).
+          // Không ghi đè bằng 0 — giữ giá nhập từ form/catalog để lãi không bị sai.
+          const costPatch = buildInventoryCostPatch(lensCost, frameCost, invResult.giaVonTrong, invResult.giaVonGong);
+          if (costPatch) {
+            const newLai = calcKinhProfit(giatrong, giagong, costPatch.gianhap_trong, costPatch.gianhap_gong);
             const { data: refreshed } = await supabase
               .from('DonKinh')
-              .update({ gianhap_trong: realLensCost, gianhap_gong: realFrameCost, gia_von_gong: realFrameCost, lai: newLai })
+              .update({ ...costPatch, lai: newLai })
               .eq('id', donKinhId)
               .eq('tenant_id', tenantId)
               .select(`*, benhnhan:BenhNhan(id, ten, namsinh, gioitinh, dienthoai, diachi)`)
@@ -348,8 +345,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       // Costs fallback for PUT
-  const lensCost = (req.body as any).gianhap_trong ?? 0;
-  const frameCost = (req.body as any).gianhap_gong ?? 0;
+      const lensCost = Math.max(0, Math.round(Number((req.body as any).gianhap_trong ?? (req.body as any).ax_mp) || 0));
+      const frameCost = Math.max(0, Math.round(Number((req.body as any).gianhap_gong ?? (req.body as any).ax_mt) || 0));
 
       // === Fetch old DonKinh to compare & reverse inventory ===
       let oldDonQuery = supabase
@@ -376,8 +373,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           ngaykham,
           giatrong,
           giagong,
-            gianhap_trong: (req.body as any).gianhap_trong ?? 0,
-            gianhap_gong: (req.body as any).gianhap_gong ?? 0,
+            gianhap_trong: lensCost,
+            gianhap_gong: frameCost,
+            gia_von_gong: frameCost,
           ghichu: ghichu || '',
           thiluc_khongkinh_mp: thiluc_khongkinh_mp || '',
           thiluc_kinhcu_mp: thiluc_kinhcu_mp || '',
@@ -447,15 +445,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             });
             inventoryWarnings.push(...invResult.warnings);
 
-            const realLensCost = invResult.giaVonTrong ?? lensCost;
-            const realFrameCost = invResult.giaVonGong ?? frameCost;
-            if (invResult.giaVonTrong !== undefined || invResult.giaVonGong !== undefined) {
-              const newLai = (typeof lai === 'number' && !isNaN(lai as number))
-                ? lai
-                : calcKinhProfit(giatrong, giagong, realLensCost, realFrameCost);
+            const costPatch = buildInventoryCostPatch(lensCost, frameCost, invResult.giaVonTrong, invResult.giaVonGong);
+            if (costPatch) {
+              const newLai = calcKinhProfit(giatrong, giagong, costPatch.gianhap_trong, costPatch.gianhap_gong);
               const { data: refreshed } = await supabase
                 .from('DonKinh')
-                .update({ gianhap_trong: realLensCost, gianhap_gong: realFrameCost, gia_von_gong: realFrameCost, lai: newLai })
+                .update({ ...costPatch, lai: newLai })
                 .eq('id', donKinhId)
                 .eq('tenant_id', tenantId)
                 .select(`*, benhnhan:BenhNhan(id, ten, namsinh, gioitinh, dienthoai, diachi)`)
@@ -780,6 +775,25 @@ async function loadHangTrongMap(
 
 type EyeInventoryResult = { warnings: string[]; giaVonSnapshot?: number };
 
+/** Chỉ dùng giá vốn kho khi > 0; không ghi đè giá form/catalog bằng 0. */
+function buildInventoryCostPatch(
+  lensCost: number,
+  frameCost: number,
+  giaVonTrong?: number,
+  giaVonGong?: number,
+): { gianhap_trong: number; gianhap_gong: number; gia_von_gong: number } | null {
+  const hasLens = typeof giaVonTrong === 'number' && Number.isFinite(giaVonTrong) && giaVonTrong > 0;
+  const hasFrame = typeof giaVonGong === 'number' && Number.isFinite(giaVonGong) && giaVonGong > 0;
+  if (!hasLens && !hasFrame) return null;
+  const realLensCost = hasLens ? Number(giaVonTrong) : Number(lensCost) || 0;
+  const realFrameCost = hasFrame ? Number(giaVonGong) : Number(frameCost) || 0;
+  return {
+    gianhap_trong: realLensCost,
+    gianhap_gong: realFrameCost,
+    gia_von_gong: realFrameCost,
+  };
+}
+
 async function processOneEyeInventory(
   db: typeof import('../../../lib/tenantApi').supabaseAdmin,
   tenantId: string,
@@ -837,7 +851,11 @@ async function processOneEyeInventory(
       // Giá vốn bình quân TRƯỚC khi xuất = giá vốn snapshot sẽ được trigger ghi vào
       // lens_export_sale.gia_von_snapshot (không đọc lại vì AFTER trigger chạy sau
       // khi RETURNING của câu INSERT đã chốt giá trị).
-      giaVonSnapshot = stock.gia_nhap_bq || 0;
+      // Chỉ lấy khi > 0 để không ghi đè giá nhập catalog/frontend bằng 0.
+      const stockAvgCost = Number(stock.gia_nhap_bq);
+      if (Number.isFinite(stockAvgCost) && stockAvgCost > 0) {
+        giaVonSnapshot = stockAvgCost;
+      }
 
       const { error: expErr } = await db.from('lens_export_sale').insert({
         tenant_id: tenantId,
@@ -983,7 +1001,11 @@ async function processLensInventory(
       } else if (tonTruoc <= 2) {
         warnings.push(`⚠️ Gọng "${fields.ten_gong}" SẮP HẾT (tồn: ${tonTruoc})`);
       }
-      giaVonGong = gong.gia_nhap || 0;
+      // Chỉ lấy khi > 0 để không ghi đè giá nhập catalog/frontend bằng 0.
+      const frameCostFromDb = Number(gong.gia_nhap);
+      if (Number.isFinite(frameCostFromDb) && frameCostFromDb > 0) {
+        giaVonGong = frameCostFromDb;
+      }
 
       // Insert frame export record (trigger sẽ trừ kho tự động)
       const { error: fExpErr } = await db.from('frame_export').insert({

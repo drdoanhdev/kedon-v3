@@ -1249,47 +1249,50 @@ export default function KeDonKinh() {
   const handleRightEyeLensBrandChange = (value: string) => {
     const selectedBrand = hangTrongs.find(h => h.ten_hang === value);
     if (selectedBrand) {
-      setForm({ 
-        ...form, 
+      const giaNhap = Math.max(0, Math.round(Number(selectedBrand.gia_nhap) || 0));
+      const giaBan = Math.max(0, Math.round(Number(selectedBrand.gia_ban) || 0));
+      setForm((prev) => ({
+        ...prev,
         hangtrong_mp: value,
         hangtrong_mt: value, // Auto-populate left eye
-        ax_mp: selectedBrand.gia_nhap, // legacy
-        gianhap_trong: selectedBrand.gia_nhap,
-        giatrong: selectedBrand.gia_ban // Giá bán tròng
-      });
+        ax_mp: giaNhap, // legacy
+        gianhap_trong: giaNhap,
+        giatrong: giaBan // Giá bán tròng
+      }));
     } else {
       // Khi xóa hãng tròng, chỉ reset tròng, không ảnh hưởng đến gọng
-      setForm({
-        ...form,
+      setForm((prev) => ({
+        ...prev,
         hangtrong_mp: value,
         hangtrong_mt: value,
         ax_mp: 0,
         gianhap_trong: 0,
         giatrong: 0 // Chỉ reset giá bán tròng
-      });
+      }));
     }
   };
 
   // Auto-populate left eye lens brand change separately  
   const handleLeftEyeLensBrandChange = (value: string) => {
-    const selectedBrand = hangTrongs.find(h => h.ten_hang === value);
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       hangtrong_mt: value,
       // ax_mt is for frame price, not lens price for left eye
-    });
+    }));
   };
 
   // Auto-populate lens prices when frame is selected
   const handleFrameChange = useCallback((value: string) => {
     const selectedFrame = gongKinhs.find(g => g.ten_gong === value);
     if (selectedFrame) {
+      const giaNhap = Math.max(0, Math.round(Number(selectedFrame.gia_nhap) || 0));
+      const giaBan = Math.max(0, Math.round(Number(selectedFrame.gia_ban) || 0));
       setForm((prev) => ({
         ...prev,
         ten_gong: value,
-        ax_mt: selectedFrame.gia_nhap, // legacy
-        gianhap_gong: selectedFrame.gia_nhap,
-        giagong: selectedFrame.gia_ban // Giá bán gọng
+        ax_mt: giaNhap, // legacy
+        gianhap_gong: giaNhap,
+        giagong: giaBan // Giá bán gọng
       }));
     } else {
       setForm((prev) => ({
@@ -1570,16 +1573,18 @@ export default function KeDonKinh() {
     }
     if (!await confirm('Bạn có chắc muốn lưu đơn kính này?')) return;
 
+    const gianhapTrong = Math.max(0, Math.round(Number(form.gianhap_trong ?? form.ax_mp) || 0));
+    const gianhapGong = Math.max(0, Math.round(Number(form.gianhap_gong ?? form.ax_mt) || 0));
     const payload: DonKinh = {
       ...form,
       benhnhanid: parseInt(benhnhanid),
       ngaykham: form.ngaykham,
-  ax_mp: typeof form.ax_mp === 'number' ? form.ax_mp : form.gianhap_trong || 0,
-  ax_mt: typeof form.ax_mt === 'number' ? form.ax_mt : form.gianhap_gong || 0,
-      giatrong: typeof form.giatrong === 'number' ? form.giatrong : 0,
-      giagong: typeof form.giagong === 'number' ? form.giagong : 0,
-      gianhap_trong: typeof form.gianhap_trong === 'number' ? form.gianhap_trong : (typeof form.ax_mp === 'number' ? form.ax_mp : 0),
-      gianhap_gong: typeof form.gianhap_gong === 'number' ? form.gianhap_gong : (typeof form.ax_mt === 'number' ? form.ax_mt : 0),
+      ax_mp: gianhapTrong,
+      ax_mt: gianhapGong,
+      giatrong: Math.max(0, Math.round(Number(form.giatrong) || 0)),
+      giagong: Math.max(0, Math.round(Number(form.giagong) || 0)),
+      gianhap_trong: gianhapTrong,
+      gianhap_gong: gianhapGong,
       no: ghiNo,
       sotien_da_thanh_toan: ghiNo ? sotienDaThanhToan : tongTien,
       lai: lai || 0,
@@ -1632,16 +1637,18 @@ export default function KeDonKinh() {
     }
     if (!await confirm('Bạn có chắc muốn cập nhật đơn kính này?')) return;
 
+    const gianhapTrong = Math.max(0, Math.round(Number(form.gianhap_trong ?? form.ax_mp) || 0));
+    const gianhapGong = Math.max(0, Math.round(Number(form.gianhap_gong ?? form.ax_mt) || 0));
     const payload: DonKinh = {
       ...form,
       benhnhanid: parseInt(benhnhanid || '0'),
       ngaykham: form.ngaykham, // Sử dụng ngaykham cho database
-  ax_mp: typeof form.ax_mp === 'number' ? form.ax_mp : form.gianhap_trong || 0,
-  ax_mt: typeof form.ax_mt === 'number' ? form.ax_mt : form.gianhap_gong || 0,
-      giatrong: typeof form.giatrong === 'number' ? form.giatrong : 0,
-      giagong: typeof form.giagong === 'number' ? form.giagong : 0,
-      gianhap_trong: typeof form.gianhap_trong === 'number' ? form.gianhap_trong : (typeof form.ax_mp === 'number' ? form.ax_mp : 0),
-      gianhap_gong: typeof form.gianhap_gong === 'number' ? form.gianhap_gong : (typeof form.ax_mt === 'number' ? form.ax_mt : 0),
+      ax_mp: gianhapTrong,
+      ax_mt: gianhapGong,
+      giatrong: Math.max(0, Math.round(Number(form.giatrong) || 0)),
+      giagong: Math.max(0, Math.round(Number(form.giagong) || 0)),
+      gianhap_trong: gianhapTrong,
+      gianhap_gong: gianhapGong,
       no: ghiNo, // Thêm trường no
       sotien_da_thanh_toan: ghiNo ? sotienDaThanhToan : tongTien,
       lai: lai || 0,
@@ -1741,6 +1748,7 @@ export default function KeDonKinh() {
       ax_mt: 0,
       pd_mp: '',
       pd_mt: '',
+      gianhap_trong: 0,
       gianhap_gong: 0,
       no: false,
       lai: 0,
