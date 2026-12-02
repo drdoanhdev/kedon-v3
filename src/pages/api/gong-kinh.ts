@@ -3,6 +3,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { requireTenant, resolveBranchAccess, supabaseAdmin as supabase, setNoCacheHeaders } from '../../lib/tenantApi';
 import { requirePermission } from '../../lib/permissions';
 import { getMediaStorageProviderForRow } from '../../lib/media/storage';
+import { overlayBranchStockCatalog, splitCatalogAndBranchStock } from '../../lib/branches/branchStockOverlay';
 
 const FRAME_MEDIA_READ_URL_TTL_SECONDS = 20 * 60;
 
@@ -139,43 +140,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         query = query.eq('trang_thai', true);
       }
 
+      if (!isSharedScope && branchId) {
+        query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      }
+
       const { data, error } = await query;
       if (error) throw error;
 
       let rows = Array.isArray(data) ? data : [];
-      // Multi-branch: catalog shared (branch_id null) + tồn theo CN (overlay ton_kho từ hàng branch)
       if (!isSharedScope && branchId) {
-        const shared = rows.filter((item: any) => !item.branch_id);
-        const branchRows = rows.filter((item: any) => item.branch_id === branchId);
-        const stockByName = new Map<string, any>();
-        for (const br of branchRows) {
-          stockByName.set(String(br.ten_gong || '').toLowerCase(), br);
-        }
-        if (shared.length > 0) {
-          rows = shared.map((item: any) => {
-            const br = stockByName.get(String(item.ten_gong || '').toLowerCase());
-            if (!br) {
-              return { ...item, ton_kho: 0, stock_branch_id: branchId, stock_source: 'shared_zero' };
-            }
-            return {
-              ...item,
-              ton_kho: br.ton_kho ?? 0,
-              muc_ton_can_co: br.muc_ton_can_co ?? item.muc_ton_can_co,
-              stock_row_id: br.id,
-              stock_branch_id: branchId,
-              stock_source: 'branch_stock',
-            };
-          });
-          // Legacy: gọng chỉ có ở CN (chưa có catalog shared)
-          const sharedNames = new Set(shared.map((s: any) => String(s.ten_gong || '').toLowerCase()));
-          for (const br of branchRows) {
-            if (!sharedNames.has(String(br.ten_gong || '').toLowerCase())) {
-              rows.push({ ...br, stock_source: 'branch_only' });
-            }
-          }
-        } else {
-          rows = branchRows;
-        }
+        rows = overlayBranchStockCatalog({
+          rows,
+          branchId,
+          getCode: (item) => String(item.ma_gong || ''),
+          getName: (item) => String(item.ten_gong || ''),
+          stockField: 'ton_kho',
+          extraFromBranch: (shared, br) => ({
+            muc_ton_can_co: br.muc_ton_can_co ?? shared.muc_ton_can_co,
+          }),
+        });
       }
 
       const rowsWithImage = await attachRepresentativeFrameImage(
@@ -231,29 +214,52 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (req.method === 'POST') {
       const { ten_gong, chat_lieu, hang_san_xuat, gia_nhap, gia_ban, mo_ta, ma_gong, mau_sac, kich_co, nha_cung_cap_id, ton_kho, muc_ton_can_co } = req.body;
-      
+      const useBranchStock = !isSharedScope && Boolean(branchId);
+      const basePayload = {
+        ten_gong,
+        chat_lieu: chat_lieu || '',
+        hang_san_xuat: hang_san_xuat || null,
+        gia_nhap: parseInt(gia_nhap, 10) || 0,
+        gia_ban: parseInt(gia_ban, 10) || 0,
+        mo_ta: mo_ta || '',
+        ma_gong: ma_gong || null,
+        mau_sac: mau_sac || null,
+        kich_co: kich_co || null,
+        nha_cung_cap_id: nha_cung_cap_id ? parseInt(nha_cung_cap_id, 10) : null,
+        ton_kho: parseInt(ton_kho, 10) || 0,
+        muc_ton_can_co: parseInt(muc_ton_can_co, 10) || 2,
+        tenant_id: tenantId,
+      };
+      const { catalog, branchStock } = useBranchStock
+        ? splitCatalogAndBranchStock(basePayload, branchId, 'ton_kho')
+        : { catalog: basePayload, branchStock: null };
+
       const { data, error } = await supabase
         .from('GongKinh')
-        .insert({
-          ten_gong,
-          chat_lieu: chat_lieu || '',
-          hang_san_xuat: hang_san_xuat || null,
-          gia_nhap: parseInt(gia_nhap) || 0,
-          gia_ban: parseInt(gia_ban) || 0,
-          mo_ta: mo_ta || '',
-          ma_gong: ma_gong || null,
-          mau_sac: mau_sac || null,
-          kich_co: kich_co || null,
-          nha_cung_cap_id: nha_cung_cap_id ? parseInt(nha_cung_cap_id) : null,
-          ton_kho: parseInt(ton_kho) || 0,
-          muc_ton_can_co: parseInt(muc_ton_can_co) || 2,
-          tenant_id: tenantId,
-          ...(!isSharedScope && branchId ? { branch_id: branchId } : {}),
-        })
+        .insert(catalog)
         .select('*, NhaCungCap:nha_cung_cap_id(id, ten)');
 
       if (error) throw error;
-      return res.status(200).json(data[0]);
+
+      if (branchStock) {
+        const { error: stockErr } = await supabase.from('GongKinh').insert({
+          ...branchStock,
+          tenant_id: tenantId,
+          ma_gong: data[0].ma_gong ?? branchStock.ma_gong,
+          ten_gong: data[0].ten_gong,
+        });
+        if (stockErr) console.warn('gong branch stock create warning:', stockErr.message);
+      }
+
+      const responseRow = useBranchStock && branchId
+        ? {
+            ...data[0],
+            ton_kho: parseInt(ton_kho, 10) || 0,
+            stock_branch_id: branchId,
+            stock_source: 'branch_stock',
+          }
+        : data[0];
+      return res.status(200).json(responseRow);
     }
 
     if (req.method === 'PUT') {

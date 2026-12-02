@@ -203,7 +203,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const transferStats = {
       tong: transfers?.length || 0,
-      pending: transfers?.filter((t: any) => t.status === 'pending').length || 0,
+      // pending = nháp; approved = đang chuyển (sau redesign Gửi/Nhận)
+      pending: transfers?.filter((t: any) => t.status === 'pending' || t.status === 'approved').length || 0,
       completed: transfers?.filter((t: any) => t.status === 'completed').length || 0,
     };
 
