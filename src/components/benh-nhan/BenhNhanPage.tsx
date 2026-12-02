@@ -19,6 +19,7 @@ import { usePatientMerge } from '@/components/benh-nhan/usePatientMerge';
 import { usePatientSwipe } from '@/components/benh-nhan/usePatientSwipe';
 import { useBenhNhanUrlParams } from '@/components/benh-nhan/useBenhNhanUrlParams';
 import { useBenhNhanActions } from '@/components/benh-nhan/useBenhNhanActions';
+import { MOBILE_HEADER_BG } from '@/lib/pageMeta';
 
 export default function BenhNhanPage() {
   const router = useRouter();
@@ -206,8 +207,8 @@ export default function BenhNhanPage() {
   return (
     <ProtectedRoute>
       <Head>
-        <meta name="theme-color" content="#3a7efb" key="theme-color" />
-        <meta name="msapplication-navbutton-color" content="#3a7efb" key="msapplication-navbutton-color" />
+        <meta name="theme-color" content={MOBILE_HEADER_BG} key="theme-color" />
+        <meta name="msapplication-navbutton-color" content={MOBILE_HEADER_BG} key="msapplication-navbutton-color" />
       </Head>
       <div className="px-2 pb-2 pt-0 lg:p-4">
         <PatientListMobile

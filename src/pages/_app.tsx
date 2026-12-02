@@ -53,8 +53,9 @@ export default function App({ Component, pageProps }: AppProps) {
           {/* Web App Manifest */}
           <link rel="manifest" href="/manifest.webmanifest" />
 
-          {/* Android / Chrome theme */}
-          <meta name="theme-color" content={MOBILE_HEADER_BG} />
+          {/* Android / Chrome / PWA status bar — cùng màu header mobile */}
+          <meta name="theme-color" content={MOBILE_HEADER_BG} key="theme-color" />
+          <meta name="msapplication-navbutton-color" content={MOBILE_HEADER_BG} key="msapplication-navbutton-color" />
           <meta name="mobile-web-app-capable" content="yes" />
 
           {/* iOS / Safari standalone */}
@@ -65,7 +66,7 @@ export default function App({ Component, pageProps }: AppProps) {
           <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
 
           {/* Windows tiles */}
-          <meta name="msapplication-TileColor" content="#0ea5e9" />
+          <meta name="msapplication-TileColor" content={MOBILE_HEADER_BG} />
           <meta name="msapplication-TileImage" content="/icons/icon-192.png" />
 
           {/* Format detection (prevent iOS auto-linking phone numbers) */}
