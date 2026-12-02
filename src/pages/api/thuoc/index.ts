@@ -2,6 +2,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { requireTenant, resolveBranchAccess, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
 import { requirePermission } from '../../../lib/permissions';
+import { overlayBranchStockCatalog, splitCatalogAndBranchStock } from '../../../lib/branches/branchStockOverlay';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   setNoCacheHeaders(res);
@@ -43,36 +44,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       let rows = Array.isArray(data) ? data : [];
       if (!isSharedScope && branchId) {
-        const shared = rows.filter((item: any) => !item.branch_id);
-        const branchRows = rows.filter((item: any) => item.branch_id === branchId);
-        const stockByName = new Map<string, any>();
-        for (const br of branchRows) {
-          stockByName.set(String(br.tenthuoc || '').toLowerCase(), br);
-        }
-        if (shared.length > 0) {
-          rows = shared.map((item: any) => {
-            const br = stockByName.get(String(item.tenthuoc || '').toLowerCase());
-            if (!br) {
-              return { ...item, tonkho: 0, stock_branch_id: branchId, stock_source: 'shared_zero' };
-            }
-            return {
-              ...item,
-              tonkho: br.tonkho ?? 0,
-              muc_ton_can_co: br.muc_ton_can_co ?? item.muc_ton_can_co,
-              stock_row_id: br.id,
-              stock_branch_id: branchId,
-              stock_source: 'branch_stock',
-            };
-          });
-          const sharedNames = new Set(shared.map((s: any) => String(s.tenthuoc || '').toLowerCase()));
-          for (const br of branchRows) {
-            if (!sharedNames.has(String(br.tenthuoc || '').toLowerCase())) {
-              rows.push({ ...br, stock_source: 'branch_only' });
-            }
-          }
-        } else {
-          rows = branchRows;
-        }
+        rows = overlayBranchStockCatalog({
+          rows,
+          branchId,
+          getCode: (item) => String(item.mathuoc || ''),
+          getName: (item) => String(item.tenthuoc || ''),
+          stockField: 'tonkho',
+          extraFromBranch: (_shared, br) => ({
+            muc_ton_can_co: br.muc_ton_can_co ?? _shared.muc_ton_can_co,
+          }),
+        });
       }
 
       if (includeEffectivePrice) {
@@ -137,23 +118,45 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.log('📝 Data to insert (without id):', JSON.stringify(thuocData, null, 2));
       
       try {
-        const { data, error } = await supabase
-          .from('Thuoc')
-          .insert([{ ...thuocData, tenant_id: tenantId, ...(!isSharedScope && branchId ? { branch_id: branchId } : {}) }])
-          .select();
-        
+        const useBranchStock = !isSharedScope && Boolean(branchId);
+        const payload = { ...thuocData, tenant_id: tenantId };
+        const { catalog, branchStock } = useBranchStock
+          ? splitCatalogAndBranchStock(payload, branchId, 'tonkho')
+          : { catalog: payload, branchStock: null };
+
+        const { data, error } = await supabase.from('Thuoc').insert([catalog]).select();
         if (error) {
           console.log('❌ Supabase Error:', error);
           return res.status(400).json({ error: error.message });
         }
-        
         if (!data || !data[0]) {
-          console.log('❌ No data returned from insert');
           return res.status(400).json({ error: 'Không thể tạo thuốc mới' });
         }
 
-        console.log('✅ Successfully created drug:', data[0]);
-        return res.status(200).json({ message: 'Đã thêm thuốc', data });
+        if (branchStock) {
+          const { error: stockErr } = await supabase.from('Thuoc').insert([{
+            ...branchStock,
+            tenant_id: tenantId,
+            // Đồng bộ mã/tên với catalog vừa tạo
+            mathuoc: data[0].mathuoc ?? branchStock.mathuoc,
+            tenthuoc: data[0].tenthuoc,
+            donvitinh: data[0].donvitinh,
+          }]);
+          if (stockErr) {
+            console.warn('thuoc branch stock create warning:', stockErr.message);
+          }
+        }
+
+        const responseRow = useBranchStock && branchId
+          ? {
+              ...data[0],
+              tonkho: Number(thuocData.tonkho) || 0,
+              stock_branch_id: branchId,
+              stock_source: 'branch_stock',
+            }
+          : data[0];
+
+        return res.status(200).json({ message: 'Đã thêm thuốc', data: [responseRow] });
       } catch (insertError) {
         console.log('❌ Insert Exception:', insertError);
         return res.status(500).json({ error: 'Lỗi khi thêm thuốc: ' + String(insertError) });

@@ -126,11 +126,12 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
       {
         id: 'cross-branch-lookup',
         name: 'Tra cứu khách hàng liên chi nhánh',
-        summary: 'Tìm khách trên toàn chuỗi và chuyển chi nhánh.',
+        summary: 'Tìm khách trên toàn chuỗi; mở hồ sơ và tạo đơn tại CN đang làm việc.',
         details: [
-          'Tìm kiếm bệnh nhân đa chi nhánh',
-          'Chuyển hồ sơ / ngữ cảnh sang chi nhánh khác khi cần',
-          'Tab Lịch sử chuỗi trên hồ sơ bệnh nhân (đơn + số đo mọi CN)',
+          'Tìm kiếm bệnh nhân toàn chuỗi (không cần chuyển hồ sơ)',
+          'Mở hồ sơ / tạo đơn tại chi nhánh hiện tại',
+          'Tab Lịch sử chuỗi trên hồ sơ (đơn + số đo mọi CN)',
+          'Gán chi nhánh nhà chỉ là tuỳ chọn báo cáo',
         ],
         href: '/tra-cuu-khach-hang',
         featureKey: 'multi_branch',
@@ -501,7 +502,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
   {
     id: 'multi-branch',
     title: 'Đa chi nhánh & chuỗi',
-    description: 'Quản lý chuỗi cửa hàng, điều chuyển kho và nhân sự.',
+    description: 'Cốt lõi: quản lý CN, chuyển kho Gửi/Nhận, tồn & báo cáo. Phần còn lại là nâng cao.',
     items: [
       {
         id: 'chain-management',
@@ -517,13 +518,36 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
       {
         id: 'branch-transfer',
         name: FEATURE_LABELS.branch_transfer,
-        summary: 'Điều chuyển tròng / gọng / thuốc / vật tư giữa chi nhánh.',
+        summary: 'Chuyển tròng / gọng / thuốc: Gửi hàng → Đang chuyển → Nhận hàng.',
         details: [
-          'Tạo phiếu điều chuyển và workflow duyệt',
-          'Theo dõi trạng thái chuyển kho liên chi nhánh',
+          'Gửi: trừ tồn chi nhánh gửi',
+          'Nhận: cộng tồn chi nhánh nhận (cho phép nhận thiếu + hoàn phần thiếu)',
+          'Lưu nháp hoặc gửi ngay từ phiếu tạo mới',
         ],
         href: '/dieu-chuyen-kho',
         featureKey: 'branch_transfer',
+      },
+      {
+        id: 'chain-inventory',
+        name: 'Tồn kho chuỗi',
+        summary: 'So sánh tồn gọng / tròng / thuốc giữa các chi nhánh.',
+        details: [
+          'Catalog dùng chung, tồn theo từng cửa hàng',
+          'Cảnh báo tồn thấp theo cửa hàng',
+        ],
+        href: '/ton-kho-chuoi',
+        featureKey: 'multi_branch',
+      },
+      {
+        id: 'chain-reports-ops',
+        name: FEATURE_LABELS.chain_reports,
+        summary: 'Báo cáo tổng hợp đa chi nhánh.',
+        details: [
+          'So sánh và cộng dồn số liệu giữa các chi nhánh',
+          'Theo dõi phiếu chuyển kho đang mở / đã nhận',
+        ],
+        href: '/bao-cao-chuoi',
+        featureKey: 'chain_reports',
       },
       {
         id: 'staff-transfer',
@@ -531,10 +555,11 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         summary: 'Điều chuyển nhân viên giữa các chi nhánh.',
         details: [
           'Quản lý phân công NV trên trang Quản lý chuỗi',
-          'Hỗ trợ gắn thêm chi nhánh (quản lý khu vực) mà không xoá phân công cũ',
+          'Hỗ trợ gắn thêm chi nhánh (quản lý khu vực)',
         ],
         href: '/quan-ly-chuoi',
         featureKey: 'staff_transfer',
+        note: 'Nâng cao — quản lý trên /quan-ly-chuoi',
       },
       {
         id: 'staff-attendance',
@@ -546,17 +571,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         ],
         href: '/cham-cong',
         featureKey: 'staff_attendance',
-      },
-      {
-        id: 'chain-inventory',
-        name: 'Tồn kho chuỗi',
-        summary: 'So sánh tồn gọng / tròng / thuốc giữa các chi nhánh.',
-        details: [
-          'Cảnh báo tồn thấp theo cửa hàng',
-          'Gợi ý điều chuyển từ CN thừa sang CN thiếu',
-        ],
-        href: '/ton-kho-chuoi',
-        featureKey: 'multi_branch',
+        note: 'Nâng cao — không hiện trên menu chính',
       },
       {
         id: 'branch-pricing',
@@ -568,6 +583,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         ],
         href: '/gia-chi-nhanh',
         featureKey: 'multi_branch',
+        note: 'Nâng cao — không hiện trên menu chính',
       },
       {
         id: 'central-lab',
@@ -579,6 +595,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         ],
         href: '/lab-gia-cong',
         featureKey: 'multi_branch',
+        note: 'Nâng cao — không hiện trên menu chính',
       },
       {
         id: 'branch-promotions',
@@ -587,6 +604,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         details: ['Tạo KM %, số tiền hoặc mã voucher', 'Phạm vi từng CN hoặc cả chuỗi'],
         href: '/khuyen-mai-chuoi',
         featureKey: 'multi_branch',
+        note: 'Nâng cao — không hiện trên menu chính',
       },
       {
         id: 'cross-branch-warranty',
@@ -595,6 +613,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         details: ['Ghi nhận cửa bán và cửa xử lý', 'Theo dõi trạng thái phiếu'],
         href: '/bao-hanh-lien-chi-nhanh',
         featureKey: 'multi_branch',
+        note: 'Nâng cao — không hiện trên menu chính',
       },
       {
         id: 'central-lens-po',
@@ -603,6 +622,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         details: ['Tạo PO nháp từ lens_order', 'Đánh dấu đã đặt / đã nhận NCC'],
         href: '/dat-hang-ncc-chuoi',
         featureKey: 'multi_branch',
+        note: 'Nâng cao — không hiện trên menu chính',
       },
     ],
   },

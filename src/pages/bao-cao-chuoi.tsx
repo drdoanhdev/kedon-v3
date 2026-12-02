@@ -278,8 +278,8 @@ export default function BaoCaoChuoi() {
                   </div>
                   <div className="flex gap-6 text-sm flex-wrap">
                     <span className="text-gray-600">Tổng: <strong>{transferStats.tong}</strong></span>
-                    <span className="text-amber-600">Chờ duyệt: <strong>{transferStats.pending}</strong></span>
-                    <span className="text-green-600">Hoàn thành: <strong>{transferStats.completed}</strong></span>
+                    <span className="text-amber-600">Đang mở: <strong>{transferStats.pending}</strong></span>
+                    <span className="text-green-600">Đã nhận: <strong>{transferStats.completed}</strong></span>
                   </div>
                 </div>
               )}

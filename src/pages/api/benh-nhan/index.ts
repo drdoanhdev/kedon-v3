@@ -416,67 +416,51 @@ export default async function handler(
       const searchOrFilter = buildSearchOrFilter(search);
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
+      // BN = identity dùng chung chuỗi: mở hồ sơ theo id luôn tenant-wide.
+      // List mặc định theo CN; khi có search thì tìm toàn chuỗi (không cần "chuyển hồ sơ").
+      const listScopedToBranch = Boolean(branchId) && !searchOrFilter;
 
       if (benhnhanid) {
-        // Fetch a specific patient
+        // Fetch a specific patient (không lọc branch_id)
         let detailQuery = supabase
           .from("BenhNhan")
           .select("id, mabenhnhan, ten, namsinh, gioitinh, dienthoai, diachi, ghichu")
           .eq("id", benhnhanid)
           .eq("tenant_id", tenantId);
 
-        if (branchId) {
-          detailQuery = detailQuery.eq("branch_id", branchId);
-        }
-
         let { data, error } = await detailQuery.single();
 
         // Backward compatibility: some DBs may not have gioitinh / ghichu yet.
         if (error && isMissingGioitinhColumn(error)) {
-          let fallbackQuery = supabase
+          const fallback = await supabase
             .from("BenhNhan")
             .select("id, mabenhnhan, ten, namsinh, dienthoai, diachi, ghichu")
             .eq("id", benhnhanid)
-            .eq("tenant_id", tenantId);
-
-          if (branchId) {
-            fallbackQuery = fallbackQuery.eq("branch_id", branchId);
-          }
-
-          const fallback = await fallbackQuery.single();
+            .eq("tenant_id", tenantId)
+            .single();
           data = fallback.data as any;
           error = fallback.error as any;
         }
 
         if (error && isMissingGhichuColumn(error)) {
-          let fallbackQuery = supabase
+          const fallback = await supabase
             .from("BenhNhan")
             .select("id, mabenhnhan, ten, namsinh, gioitinh, dienthoai, diachi")
             .eq("id", benhnhanid)
-            .eq("tenant_id", tenantId);
-
-          if (branchId) {
-            fallbackQuery = fallbackQuery.eq("branch_id", branchId);
-          }
-
-          const fallback = await fallbackQuery.single();
+            .eq("tenant_id", tenantId)
+            .single();
           data = fallback.data as any;
           error = fallback.error as any;
         }
 
         // Both optional columns may be missing
         if (error && (isMissingGioitinhColumn(error) || isMissingGhichuColumn(error))) {
-          let fallbackQuery = supabase
+          const fallback = await supabase
             .from("BenhNhan")
             .select("id, mabenhnhan, ten, namsinh, dienthoai, diachi")
             .eq("id", benhnhanid)
-            .eq("tenant_id", tenantId);
-
-          if (branchId) {
-            fallbackQuery = fallbackQuery.eq("branch_id", branchId);
-          }
-
-          const fallback = await fallbackQuery.single();
+            .eq("tenant_id", tenantId)
+            .single();
           data = fallback.data as any;
           error = fallback.error as any;
         }
@@ -497,8 +481,8 @@ export default async function handler(
           .eq("tenant_id", tenantId)
           .order("id", { ascending: false });
 
-        // Branch filter (enterprise multi-branch)
-        if (branchId) {
+        // Branch filter chỉ khi list không search
+        if (listScopedToBranch) {
           query = query.eq("branch_id", branchId);
         }
 
@@ -516,7 +500,7 @@ export default async function handler(
             .eq("tenant_id", tenantId)
             .order("id", { ascending: false });
 
-          if (branchId) {
+          if (listScopedToBranch) {
             fallbackQuery = fallbackQuery.eq("branch_id", branchId);
           }
 
@@ -537,7 +521,7 @@ export default async function handler(
             .eq("tenant_id", tenantId)
             .order("id", { ascending: false });
 
-          if (branchId) {
+          if (listScopedToBranch) {
             fallbackQuery = fallbackQuery.eq("branch_id", branchId);
           }
 
@@ -558,7 +542,7 @@ export default async function handler(
             .eq("tenant_id", tenantId)
             .order("id", { ascending: false });
 
-          if (branchId) {
+          if (listScopedToBranch) {
             fallbackQuery = fallbackQuery.eq("branch_id", branchId);
           }
 
