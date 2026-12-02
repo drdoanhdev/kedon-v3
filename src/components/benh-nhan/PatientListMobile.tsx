@@ -25,6 +25,7 @@ import { SimplePagination } from '@/components/ui/pagination';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import FamilyCard from '@/components/FamilyCard';
 import { SWIPE_ACTION_WIDTH_PX, TRANG_THAI_MAP } from '@/lib/patient/constants';
+import { MOBILE_HEADER_BG } from '@/lib/pageMeta';
 import type {
   BenhNhan,
   ChainHistory,
@@ -113,8 +114,11 @@ export function PatientListMobile({
 }: PatientListMobileProps) {
   return (
   <div className="block md:hidden">
-          {/* Header Mobile */}
-          <div className="sticky top-0 z-30 -mx-2 bg-[#1565C0] px-2.5 py-2">
+          {/* Header Mobile — cùng màu sticky bar trang chủ */}
+          <div
+            className="sticky top-0 z-30 -mx-2 px-2.5 py-2"
+            style={{ backgroundColor: MOBILE_HEADER_BG }}
+          >
             <div className="flex items-center gap-2">
               <Search className="w-[1.6rem] h-[1.6rem] text-white shrink-0" />
               <div className="flex-1 overflow-hidden">
@@ -124,13 +128,14 @@ export function PatientListMobile({
                   onChange={(e) => {
                     onSearchChange(e.target.value)
                   }}
-                  className="h-10 border-0 bg-transparent text-white placeholder:text-white/80 shadow-none focus:bg-white focus:text-gray-900 focus:placeholder:text-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0"
+                  className="h-10 border-0 !bg-transparent text-white placeholder:text-white/80 shadow-none focus:!bg-white focus:text-gray-900 focus:placeholder:text-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0"
                 />
               </div>
 
               <Button
                 type="button"
-                className={`shrink-0 rounded-none border-0 bg-transparent text-white shadow-none hover:bg-transparent ${selectedForMerge.length > 0 ? 'h-10 px-2' : 'h-12 w-14 p-0'}`}
+                variant="ghost"
+                className={`shrink-0 rounded-none border-0 !bg-transparent text-white shadow-none hover:!bg-white/10 ${selectedForMerge.length > 0 ? 'h-10 px-2' : 'h-12 w-14 p-0'}`}
                 onClick={() => {
                   if (selectedForMerge.length > 0) {
                     onMergePatients();
