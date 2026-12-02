@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { useAuth, supabaseAuth } from './AuthContext'
 import { planHasFeature } from '../lib/featureConfig'
 import { notifyActivityScopeChanged } from '../lib/recentActivity'
@@ -22,6 +22,11 @@ interface BranchContextType {
   switchBranch: (branchId: string | null) => void
   refreshBranches: () => Promise<void>
   branchLoading: boolean
+  /**
+   * Tăng mỗi lần user đổi chi nhánh (không gồm restore lúc mount).
+   * Dùng làm React key để remount trang và tải lại dữ liệu đúng nhánh.
+   */
+  branchScopeVersion: number
   /** true if tenant has enterprise plan with multi-branch */
   isMultiBranch: boolean
 }
@@ -41,8 +46,14 @@ export const BranchProvider = ({ children }: { children: React.ReactNode }) => {
   const [branches, setBranches] = useState<Branch[]>([])
   const [currentBranchId, setCurrentBranchId] = useState<string | null>(null)
   const [branchLoading, setBranchLoading] = useState(false)
+  const [branchScopeVersion, setBranchScopeVersion] = useState(0)
+  const currentBranchIdRef = useRef<string | null>(null)
 
   const isMultiBranch = planHasFeature(currentTenant?.plan, 'multi_branch')
+
+  useEffect(() => {
+    currentBranchIdRef.current = currentBranchId
+  }, [currentBranchId])
 
   const fetchBranches = useCallback(async () => {
     if (!user || !currentTenantId) {
@@ -130,7 +141,12 @@ export const BranchProvider = ({ children }: { children: React.ReactNode }) => {
   }, [fetchBranches])
 
   const switchBranch = useCallback((branchId: string | null) => {
+    if (currentBranchIdRef.current === branchId) return
+
+    currentBranchIdRef.current = branchId
     setCurrentBranchId(branchId)
+    setBranchScopeVersion((v) => v + 1)
+
     if (currentTenantId) {
       const storageKey = `currentBranchId_${currentTenantId}`
       try {
@@ -151,6 +167,7 @@ export const BranchProvider = ({ children }: { children: React.ReactNode }) => {
       switchBranch,
       refreshBranches: fetchBranches,
       branchLoading,
+      branchScopeVersion,
       isMultiBranch,
     }}>
       {children}

@@ -3,7 +3,7 @@ import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { AuthProvider } from '../contexts/AuthContext';
-import { BranchProvider } from '../contexts/BranchContext';
+import { BranchProvider, useBranch } from '../contexts/BranchContext';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -19,6 +19,18 @@ import { Toaster } from 'react-hot-toast';
 initializeApiAuthHeaders();
 
 const noHeaderPages = ['/login', '/register'];
+
+/** Remount trang khi user đổi chi nhánh để mọi useEffect mount tải lại đúng x-branch-id. */
+function BranchScopedPage({
+  Component,
+  pageProps,
+}: {
+  Component: AppProps['Component'];
+  pageProps: AppProps['pageProps'];
+}) {
+  const { branchScopeVersion } = useBranch();
+  return <Component key={branchScopeVersion} {...pageProps} />;
+}
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
@@ -93,7 +105,7 @@ export default function App({ Component, pageProps }: AppProps) {
           </div>
         )}
         <main className={mainClass}>
-          <Component {...pageProps} />
+          <BranchScopedPage Component={Component} pageProps={pageProps} />
         </main>
         {showHeader && <Footer />}
         {showHeader && <MobileBottomNav />}
