@@ -177,12 +177,12 @@ export function PatientMobileHeader({
             type="button"
             onClick={() => onTabChange(idx)}
             className={`h-7 flex-1 text-xs font-medium relative ${
-              mobileTab === idx ? 'text-[#1f78d7]' : 'text-gray-500 active:text-gray-700'
+              mobileTab === idx ? 'text-[#1565C0]' : 'text-gray-500 active:text-gray-700'
             }`}
           >
             {label}
             {mobileTab === idx && (
-              <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#1f78d7] rounded-full" />
+              <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#1565C0] rounded-full" />
             )}
           </button>
         ))}
@@ -193,7 +193,7 @@ export function PatientMobileHeader({
   if (!benhNhan) {
     return (
       <div className={className}>
-        <div className="sticky top-0 z-40 bg-[#1f78d7]">
+        <div className="sticky top-0 z-40 bg-[#1565C0]">
           <div className="px-3 py-3">
             <p className="text-sm text-white/80">Không tìm thấy thông tin bệnh nhân.</p>
           </div>
@@ -208,7 +208,7 @@ export function PatientMobileHeader({
 
   return (
     <div className={className}>
-      <div className="sticky top-0 z-40 bg-[#1f78d7]">
+      <div className="sticky top-0 z-40 bg-[#1565C0]">
         <div
           className="px-3"
           style={{ paddingTop: `${pt}px`, paddingBottom: `${pb}px` }}

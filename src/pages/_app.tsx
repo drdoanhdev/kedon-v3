@@ -12,16 +12,13 @@ import RecentActivitySyncRunner from '../components/RecentActivitySyncRunner';
 import { FooterProvider } from '../contexts/FooterContext';
 import { PageTabsProvider } from '../contexts/PageTabsContext';
 import { initializeApiAuthHeaders } from '../lib/apiAuthHeaders';
-import { hasCustomMobileHeader, resolvePageMeta } from '../lib/pageMeta';
+import { hasCustomMobileHeader, MOBILE_HEADER_BG, MOBILE_HEADER_BORDER, resolvePageMeta } from '../lib/pageMeta';
 import { Toaster } from 'react-hot-toast';
 
 // Register auth interceptors at module level (before any component effects run)
 initializeApiAuthHeaders();
 
 const noHeaderPages = ['/login', '/register'];
-
-/** Uniform mobile sticky bar color (matches brand blue). */
-const MOBILE_HEADER_BG = '#1565C0';
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
@@ -81,8 +78,8 @@ export default function App({ Component, pageProps }: AppProps) {
         )}
         {shouldShowMobileHeader && (
           <div
-            className="sticky top-0 z-30 border-b border-[#0d47a1] text-white shadow-sm md:hidden"
-            style={{ backgroundColor: MOBILE_HEADER_BG }}
+            className="sticky top-0 z-30 text-white shadow-sm md:hidden"
+            style={{ backgroundColor: MOBILE_HEADER_BG, borderBottom: `1px solid ${MOBILE_HEADER_BORDER}` }}
           >
             <div className="px-4 py-2.5">
               <h1 className="truncate text-lg font-bold leading-tight tracking-tight text-white">

@@ -1,3 +1,7 @@
+/** Shared mobile sticky header background (matches trang chủ / `_app`). */
+export const MOBILE_HEADER_BG = '#1565C0';
+export const MOBILE_HEADER_BORDER = '#0d47a1';
+
 export type PageMeta = {
   title: string;
   subtitle?: string;

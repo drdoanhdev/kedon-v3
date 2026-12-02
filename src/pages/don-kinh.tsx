@@ -575,7 +575,7 @@ export default function DonKinhPage() {
         ) : (
           <>
             {/* Mobile Header */}
-            <div className="sticky top-0 z-40 -mx-4 block border-b border-[#1565C0] bg-gradient-to-r from-[#1f78d1] via-[#2d80d7] to-[#1f6cc0] text-white shadow-sm md:hidden">
+            <div className="sticky top-0 z-40 -mx-4 block border-b border-[#0d47a1] bg-[#1565C0] text-white shadow-sm md:hidden">
               <div className="flex items-center justify-between px-4 py-2">
                 <h1 className="text-xl font-extrabold leading-tight tracking-tight text-white">Đơn kính</h1>
                 <MobileHeaderIconButton
