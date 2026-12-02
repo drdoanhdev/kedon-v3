@@ -16,15 +16,11 @@ import {
   Calendar,
   Phone,
   MapPin,
-  Building2,
-  BellRing,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SimplePagination } from '@/components/ui/pagination';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import FamilyCard from '@/components/FamilyCard';
-import { SWIPE_ACTION_WIDTH_PX, TRANG_THAI_MAP } from '@/lib/patient/constants';
+import { SWIPE_ACTION_WIDTH_PX } from '@/lib/patient/constants';
 import { MOBILE_HEADER_BG } from '@/lib/pageMeta';
 import type {
   BenhNhan,
@@ -33,7 +29,7 @@ import type {
   HenKham,
   PatientNote,
 } from '@/lib/patient/types';
-import type { FilteredDonThuoc } from '@/components/benh-nhan/PatientRecordTabs';
+import { PatientRecordTabs, type FilteredDonThuoc } from '@/components/benh-nhan/PatientRecordTabs';
 
 export interface PatientListMobileProps {
   search: string;
@@ -210,7 +206,7 @@ export function PatientListMobile({
                       </div>
 
                       <div
-                        className={`relative p-3 touch-pan-y ${isDraggingThisCard ? '' : 'transition-transform duration-200 ease-out'} ${isSelected ? 'bg-green-100' : 'bg-white'}`}
+                        className={`relative p-3 touch-pan-y ${isDraggingThisCard ? '' : 'transition-transform duration-200 ease-out'} ${isSelected ? 'bg-blue-50' : 'bg-white'}`}
                         style={{
                           transform: `translateX(${cardTranslateX}px)`,
                           willChange: 'transform',
@@ -225,7 +221,7 @@ export function PatientListMobile({
                             type="button"
                             className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold border shrink-0 transition-colors ${
                               isSelected
-                                ? 'bg-green-700 border-green-700 text-white'
+                                ? 'bg-blue-600 border-blue-600 text-white'
                                 : 'bg-blue-100 border-blue-200 text-blue-700'
                             }`}
                             onClick={() => onToggleSelectForMerge(bn.id!)}
@@ -244,7 +240,7 @@ export function PatientListMobile({
                             }}
                           >
                             <div className="flex items-center justify-between gap-2 min-w-0">
-                              <span className={`flex-1 min-w-0 text-[16px] leading-5 truncate ${isSelected ? 'font-bold text-green-800' : 'font-semibold text-gray-800'}`}>
+                              <span className={`flex-1 min-w-0 text-[16px] leading-5 truncate ${isSelected ? 'font-bold text-blue-800' : 'font-semibold text-gray-800'}`}>
                                 {bn.ten}
                                 {bn.gioitinh ? ` (${bn.gioitinh})` : ''}
                               </span>
@@ -269,240 +265,25 @@ export function PatientListMobile({
                       </div>
                     </div>
 
-                    {/* Medical History Mobile */}
                     {selectedBenhNhanId === bn.id && (
-                      <div className="mt-3 pt-3 border-t">
-                        <div className="mb-2">
-                          <h3 className="font-medium text-sm">📋 Lịch sử khám bệnh</h3>
+                      <div className="border-x border-b border-gray-200 bg-slate-50/80 px-3 py-3">
+                        <div className="rounded-lg border border-slate-200 bg-white px-3 py-3 shadow-sm">
+                          <PatientRecordTabs
+                            patient={bn}
+                            activeTab={activeTab}
+                            onTabChange={onHistoryTabChange}
+                            isMultiBranch={isMultiBranch}
+                            filteredDonThuocs={filteredDonThuocs}
+                            donKinhs={donKinhs}
+                            henKhams={henKhams}
+                            historyNotesByPatient={historyNotesByPatient}
+                            loadingHistoryPatientId={loadingHistoryPatientId}
+                            chainHistory={chainHistory}
+                            loadingChainHistory={loadingChainHistory}
+                            openPatientNotesManager={openPatientNotesManager}
+                            onSelectFamilyMember={onSelectFamilyMember}
+                          />
                         </div>
-                        <Tabs value={activeTab} onValueChange={onHistoryTabChange} className="w-full">
-                          <TabsList className="mb-2 w-full justify-start overflow-x-auto">
-                            <TabsTrigger value="don-thuoc">Đơn thuốc ({filteredDonThuocs.length})</TabsTrigger>
-                            <TabsTrigger value="don-kinh">Đơn kính ({donKinhs.length})</TabsTrigger>
-                            <TabsTrigger value="lich-hen">Lịch hẹn ({henKhams.length})</TabsTrigger>
-                            <TabsTrigger value="gia-dinh">Gia đình</TabsTrigger>
-                            <TabsTrigger value="ghi-chu">Ghi chú</TabsTrigger>
-                            {isMultiBranch && (
-                              <TabsTrigger value="chuoi">
-                                <Building2 className="w-3 h-3 mr-1" />
-                                Chuỗi
-                              </TabsTrigger>
-                            )}
-                          </TabsList>
-                          
-                          <TabsContent value="don-thuoc" className="mt-2">
-                            {filteredDonThuocs.length === 0 ? (
-                              <p className="text-xs text-gray-500">Chưa có đơn thuốc nào.</p>
-                            ) : (
-                              <div className="space-y-2 max-h-[350px] overflow-y-auto">
-                                {filteredDonThuocs.map((don) => (
-                                  <div key={don.id} className="bg-white border rounded-lg p-2.5 shadow-sm">
-                                    <div className="flex items-center justify-between mb-1.5">
-                                      <div className="flex items-center gap-1.5">
-                                        <span className="text-[11px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                                          {new Date(don.ngay_kham).toLocaleDateString('vi-VN')}
-                                        </span>
-                                        {isMultiBranch && don.branch?.ten_chi_nhanh && (
-                                          <span className="text-[10px] text-purple-700 bg-purple-50 border border-purple-100 px-1.5 py-0.5 rounded font-medium">
-                                            🏬 {don.branch.ten_chi_nhanh}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <span className="text-xs font-bold text-blue-600">
-                                        {(don.tongtien / 1000).toFixed(0)}k
-                                      </span>
-                                    </div>
-                                    {don.chandoan && (
-                                      <div className="text-xs font-semibold text-gray-800 mb-1.5">{don.chandoan}</div>
-                                    )}
-                                    {don.chiTietList.length > 0 && (
-                                      <div className="flex flex-wrap gap-1 mb-1.5">
-                                        {don.chiTietList.map((ct, i) => (
-                                          <span key={i} className="text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full border border-blue-100">
-                                            {ct.thuoc.tenthuoc} ×{ct.soluong}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    )}
-                                    {don.dienTien !== '-' && (
-                                      <div className="text-[10px] text-gray-500 italic">
-                                        Diễn tiến: {don.dienTien}
-                                      </div>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </TabsContent>
-                          
-                          <TabsContent value="don-kinh" className="mt-2">
-                            {donKinhs.length === 0 ? (
-                              <p className="text-xs text-gray-500">Chưa có đơn kính nào.</p>
-                            ) : (
-                              <div className="space-y-2">
-                                {donKinhs.map((don) => (
-                                  <div key={don.id} className="bg-blue-50 border rounded p-2">
-                                    <div className="flex items-center justify-between mb-1">
-                                      <div className="text-xs text-gray-600">
-                                        {new Date(don.ngaykham).toLocaleDateString('vi-VN')}
-                                      </div>
-                                      {isMultiBranch && don.branch?.ten_chi_nhanh && (
-                                        <span className="text-[10px] text-purple-700 bg-white border border-purple-100 px-1.5 py-0.5 rounded font-medium">
-                                          🏬 {don.branch.ten_chi_nhanh}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2 text-xs mb-2">
-                                      <div>
-                                        <strong>MP:</strong> {don.sokinh_moi_mp || 'Chưa có'}
-                                      </div>
-                                      <div>
-                                        <strong>MT:</strong> {don.sokinh_moi_mt || 'Chưa có'}
-                                      </div>
-                                    </div>
-                                    {don.ten_gong && (
-                                      <div className="text-[11px] text-gray-500 mb-1.5">Gọng: {don.ten_gong}</div>
-                                    )}
-                                    <div className="flex justify-between items-center">
-                                      <div className="text-sm font-medium text-blue-600">
-                                        {(((don.giatrong || 0) + (don.giagong || 0)) / 1000).toFixed(0)}k VND
-                                      </div>
-                                      {(() => {
-                                        const tongTienKinh = (don.giatrong || 0) + (don.giagong || 0);
-                                        const conNo = tongTienKinh - (don.sotien_da_thanh_toan || 0);
-                                        return (
-                                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${
-                                            conNo <= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                                          }`}>
-                                            {conNo <= 0 ? 'Đã TT' : `Nợ: ${(conNo / 1000).toFixed(0)}k`}
-                                          </span>
-                                        );
-                                      })()}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </TabsContent>
-
-                          <TabsContent value="lich-hen" className="mt-2">
-                            {henKhams.length === 0 ? (
-                              <p className="text-xs text-gray-500">Chưa có lịch hẹn nào.</p>
-                            ) : (
-                              <div className="space-y-2 max-h-[350px] overflow-y-auto">
-                                {henKhams.map((hen) => {
-                                  const st = TRANG_THAI_MAP[hen.trang_thai] || TRANG_THAI_MAP.cho;
-                                  return (
-                                    <div key={hen.id} className="bg-white border rounded-lg p-2.5 shadow-sm">
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className="text-[11px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                                          {new Date(hen.ngay_hen).toLocaleDateString('vi-VN')}
-                                          {hen.gio_hen && ` ${hen.gio_hen.substring(0, 5)}`}
-                                        </span>
-                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${st.bg} ${st.color}`}>
-                                          {st.label}
-                                        </span>
-                                      </div>
-                                      {hen.ly_do && <div className="text-xs font-semibold text-gray-800 mb-1">{hen.ly_do}</div>}
-                                      {hen.ghichu && <div className="text-[10px] text-gray-500 italic">{hen.ghichu}</div>}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </TabsContent>
-
-                          <TabsContent value="gia-dinh" className="mt-2">
-                            <FamilyCard
-                              benhnhanId={bn.id!}
-                              patientName={bn.ten || ''}
-                              onSelectMember={onSelectFamilyMember}
-                            />
-                          </TabsContent>
-
-                          <TabsContent value="ghi-chu" className="mt-2">
-                            {loadingHistoryPatientId === bn.id ? (
-                              <p className="text-xs text-gray-500">Đang tải ghi chú...</p>
-                            ) : ((historyNotesByPatient[bn.id!] || []).filter((a) => !a.deleted_at).length === 0 ? (
-                              <p className="text-xs text-gray-500">Chưa có ghi chú nào.</p>
-                            ) : (
-                              <div className="space-y-2 max-h-[350px] overflow-y-auto">
-                                {(historyNotesByPatient[bn.id!] || [])
-                                  .filter((a) => !a.deleted_at)
-                                  .map((a) => (
-                                    <div key={a.id} className="bg-white border rounded-lg p-2.5 shadow-sm">
-                                      <div className="flex items-start justify-between gap-2">
-                                        <p className="text-[11px] text-gray-500">
-                                          {new Date(a.created_at).toLocaleTimeString('vi-VN')} - {new Date(a.created_at).toLocaleDateString('vi-VN')}
-                                        </p>
-                                        <span className={`rounded px-2 py-0.5 text-[10px] font-medium ${a.note_type === 'important' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-gray-100 text-gray-700 border border-gray-200'}`}>
-                                          {a.note_type === 'important' ? 'Quan trọng' : 'Thông thường'}
-                                        </span>
-                                      </div>
-                                      <p className="mt-1.5 whitespace-pre-wrap text-xs text-gray-800">{a.content}</p>
-                                    </div>
-                                  ))}
-                              </div>
-                            ))}
-                            <div className="mt-2">
-                              <Button size="sm" variant="outline" className="h-8" onClick={() => openPatientNotesManager(bn)}>
-                                <BellRing className="w-3.5 h-3.5 mr-1" /> Quản lý ghi chú
-                              </Button>
-                            </div>
-                          </TabsContent>
-
-                          {isMultiBranch && (
-                            <TabsContent value="chuoi" className="mt-2">
-                              {loadingChainHistory ? (
-                                <p className="text-xs text-gray-500">Đang tải lịch sử chuỗi...</p>
-                              ) : !chainHistory ? (
-                                <p className="text-xs text-gray-500">Không tải được lịch sử chuỗi.</p>
-                              ) : (
-                                <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {(chainHistory.by_branch || []).map((b, i) => (
-                                      <span key={i} className="text-[10px] bg-purple-50 text-purple-800 border border-purple-100 px-1.5 py-0.5 rounded">
-                                        {b.ten}: {b.don_kinh} kính / {b.don_thuoc} thuốc
-                                      </span>
-                                    ))}
-                                  </div>
-                                  <div>
-                                    <p className="text-xs font-semibold mb-1">Đơn kính toàn chuỗi</p>
-                                    {(chainHistory.don_kinh || []).length === 0 ? (
-                                      <p className="text-xs text-gray-400">Chưa có đơn kính.</p>
-                                    ) : (
-                                      (chainHistory.don_kinh || []).slice(0, 20).map((d) => (
-                                        <div key={d.id} className="text-xs border rounded p-2 mb-1.5 bg-white">
-                                          <div className="flex justify-between gap-2">
-                                            <span>{d.ngay_kham ? new Date(d.ngay_kham).toLocaleDateString('vi-VN') : '—'}</span>
-                                            <span className="text-purple-700">{d.branch?.ten_chi_nhanh || '—'}</span>
-                                          </div>
-                                          <div className="text-gray-600 mt-0.5">
-                                            MP {d.sph_mp}/{d.cyl_mp} · MT {d.sph_mt}/{d.cyl_mt}
-                                            {d.lab_status ? ` · Lab: ${d.lab_status}` : ''}
-                                          </div>
-                                        </div>
-                                      ))
-                                    )}
-                                  </div>
-                                  <div>
-                                    <p className="text-xs font-semibold mb-1">Đơn thuốc toàn chuỗi</p>
-                                    {(chainHistory.don_thuoc || []).length === 0 ? (
-                                      <p className="text-xs text-gray-400">Chưa có đơn thuốc.</p>
-                                    ) : (
-                                      (chainHistory.don_thuoc || []).slice(0, 20).map((d) => (
-                                        <div key={d.id} className="text-xs border rounded p-2 mb-1.5 bg-white flex justify-between">
-                                          <span>{d.ngay_kham ? new Date(d.ngay_kham).toLocaleDateString('vi-VN') : '—'}</span>
-                                          <span className="text-purple-700">{d.branch?.ten_chi_nhanh || '—'}</span>
-                                        </div>
-                                      ))
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                            </TabsContent>
-                          )}
-                        </Tabs>
                       </div>
                     )}
                   </div>

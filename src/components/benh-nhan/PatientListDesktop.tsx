@@ -116,7 +116,7 @@ export function PatientListDesktop({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="bg-green-600 hover:bg-green-700 text-white"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
                   onClick={onMergePatients}
                   disabled={selectedForMerge.length < 2}
                 >
@@ -148,7 +148,7 @@ export function PatientListDesktop({
                 </span>
               )}
               {sortConfig.length > 0 && (
-                <span className="ml-4 text-green-600 font-medium">
+                <span className="ml-4 text-blue-600 font-medium">
                   • Sắp xếp: {sortConfig.map((s, i) => {
                     const fieldNames: Record<SortField, string> = {
                       ten: 'Tên',
@@ -177,7 +177,7 @@ export function PatientListDesktop({
                           title={allSelectedCurrentPage ? 'Bỏ chọn tất cả' : 'Chọn tất cả trang này'}
                           className={`h-5 w-5 border-2 rounded flex items-center justify-center transition-colors mx-auto ${
                             allSelectedCurrentPage
-                              ? 'bg-green-700 border-green-700 text-white'
+                              ? 'bg-blue-600 border-blue-600 text-white'
                               : 'border-gray-400 hover:border-blue-500'
                           }`}
                         >
@@ -246,14 +246,14 @@ export function PatientListDesktop({
                       
                       return (
                       <React.Fragment key={bn.id}>
-                        <tr className={`border-b transition-colors ${isSelected ? 'bg-green-200 font-semibold border-green-500' : 'hover:bg-blue-100'}`}>
+                        <tr className={`border-b transition-colors ${isSelected ? 'bg-blue-50 font-semibold border-blue-200' : selectedBenhNhanId === bn.id ? 'bg-slate-50' : 'hover:bg-blue-50/70'}`}>
                           <td className="px-1 py-1 text-center">
                             <button
                               onClick={() => onToggleSelectForMerge(bn.id!)}
                               title={isSelected ? 'Bỏ chọn gộp' : 'Chọn để gộp'}
                               className={`h-5 w-5 border-2 rounded flex items-center justify-center transition-colors mx-auto ${
                                 isSelected
-                                  ? 'bg-green-700 border-green-700 text-white shadow'
+                                  ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                                   : 'border-gray-300 hover:border-blue-500 hover:bg-blue-100'
                               }`}
                               aria-pressed={isSelected}
@@ -263,7 +263,7 @@ export function PatientListDesktop({
                           </td>
                           <td className="px-2 py-1 font-mono text-center">{stt}</td>
                           <td
-                            className={`px-2 py-1 cursor-pointer ${isSelected ? 'text-green-800 font-bold' : 'text-black font-bold hover:text-blue-700'}`}
+                            className={`px-2 py-1 cursor-pointer ${isSelected || selectedBenhNhanId === bn.id ? 'text-blue-800 font-bold' : 'text-black font-bold hover:text-blue-700'}`}
                             onClick={() => onSelectPatient(bn.id!)}
                           >
                             {bn.ten}
@@ -313,27 +313,25 @@ export function PatientListDesktop({
                           </td>
                         </tr>
                         {selectedBenhNhanId === bn.id && (
-                          <tr>
-                            <td colSpan={10} className="px-2 py-1">
-                              <Card className="shadow-sm bg-gray-50 border-gray-200">
-                                <CardContent className="p-3">
-                                  <PatientRecordTabs
-                                    patient={bn}
-                                    activeTab={activeTab}
-                                    onTabChange={onHistoryTabChange}
-                                    isMultiBranch={isMultiBranch}
-                                    filteredDonThuocs={filteredDonThuocs}
-                                    donKinhs={donKinhs}
-                                    henKhams={henKhams}
-                                    historyNotesByPatient={historyNotesByPatient}
-                                    loadingHistoryPatientId={loadingHistoryPatientId}
-                                    chainHistory={chainHistory}
-                                    loadingChainHistory={loadingChainHistory}
-                                    openPatientNotesManager={openPatientNotesManager}
-                                    onSelectFamilyMember={onSelectFamilyMember}
-                                  />
-                                </CardContent>
-                              </Card>
+                          <tr className="border-b border-blue-100 bg-slate-50/80">
+                            <td colSpan={isMultiBranch ? 12 : 11} className="px-3 py-3">
+                              <div className="rounded-lg border border-slate-200 bg-white px-3 py-3 shadow-sm">
+                                <PatientRecordTabs
+                                  patient={bn}
+                                  activeTab={activeTab}
+                                  onTabChange={onHistoryTabChange}
+                                  isMultiBranch={isMultiBranch}
+                                  filteredDonThuocs={filteredDonThuocs}
+                                  donKinhs={donKinhs}
+                                  henKhams={henKhams}
+                                  historyNotesByPatient={historyNotesByPatient}
+                                  loadingHistoryPatientId={loadingHistoryPatientId}
+                                  chainHistory={chainHistory}
+                                  loadingChainHistory={loadingChainHistory}
+                                  openPatientNotesManager={openPatientNotesManager}
+                                  onSelectFamilyMember={onSelectFamilyMember}
+                                />
+                              </div>
                             </td>
                           </tr>
                         )}
