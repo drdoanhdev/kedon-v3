@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Pagination, SimplePagination } from '@/components/ui/pagination';
-import { Trash2, Pencil, Phone, MessageSquare, MessageCircle, Search } from 'lucide-react';
+import { Trash2, Pencil, Phone, MessageSquare, MessageCircle, Search, Wallet } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import toast from 'react-hot-toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -118,6 +118,7 @@ interface MobileDonKinhOrderCardProps {
   isExpanded: boolean;
   onToggleExpand: (id: number) => void;
   onDelete: (id: number) => Promise<void>;
+  onPay: (id: number) => void;
   formatMoney: (amount: number) => string;
   formatTime: (value: string) => string;
 }
@@ -128,6 +129,7 @@ const MobileDonKinhOrderCard = React.memo(function MobileDonKinhOrderCard({
   isExpanded,
   onToggleExpand,
   onDelete,
+  onPay,
   formatMoney,
   formatTime,
 }: MobileDonKinhOrderCardProps) {
@@ -228,7 +230,7 @@ const MobileDonKinhOrderCard = React.memo(function MobileDonKinhOrderCard({
             className="space-y-2.5 border-t border-slate-200 bg-slate-50 px-3 py-2.5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className={`grid gap-1.5 ${isDebt ? 'grid-cols-6' : 'grid-cols-5'}`}>
               {hasPhone ? (
                 <a
                   href={`tel:${dialPhone}`}
@@ -296,6 +298,17 @@ const MobileDonKinhOrderCard = React.memo(function MobileDonKinhOrderCard({
                 Sửa
               </a>
 
+              {isDebt && (
+                <button
+                  type="button"
+                  className="flex h-10 flex-col items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-[11px] font-medium text-amber-800"
+                  onClick={() => onPay(dk.id)}
+                >
+                  <Wallet className="h-3.5 w-3.5" />
+                  Thu
+                </button>
+              )}
+
               <button
                 type="button"
                 className="flex h-10 flex-col items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-[11px] font-medium text-rose-600"
@@ -356,6 +369,10 @@ export default function DonKinhPage() {
   const [isFetching, setIsFetching] = useState(false);
   // Profit reveal
   const [showProfit, setShowProfit] = useState(false);
+  // Partial payment dialog state
+  const [payDialogOpen, setPayDialogOpen] = useState(false);
+  const [payDonId, setPayDonId] = useState<number | null>(null);
+  const [payAmount, setPayAmount] = useState(''); // nhập theo nghìn
   const [mobileQuickFilter, setMobileQuickFilter] = useState<MobileQuickFilter>('all');
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null);
@@ -446,6 +463,18 @@ export default function DonKinhPage() {
     setShowProfit(nextShowProfit);
     toast.success(nextShowProfit ? 'Đã hiện cột lãi' : 'Đã ẩn cột lãi');
   }, [canViewProfit, showProfit]);
+
+  const openPayDialog = useCallback((id: number) => {
+    setPayDonId(id);
+    setPayAmount('');
+    setPayDialogOpen(true);
+  }, []);
+
+  const closePayDialog = useCallback(() => {
+    setPayDialogOpen(false);
+    setPayDonId(null);
+    setPayAmount('');
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -701,6 +730,7 @@ export default function DonKinhPage() {
                         isExpanded={expandedCardId === dk.id}
                         onToggleExpand={toggleExpandedCard}
                         onDelete={handleDelete}
+                        onPay={openPayDialog}
                         formatMoney={formatMoney}
                         formatTime={formatOrderTime}
                       />
@@ -822,6 +852,15 @@ export default function DonKinhPage() {
                                   <Pencil className="w-3 h-3" />
                                 </a>
                               </Button>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                className="h-7 px-2"
+                                disabled={!isDebt}
+                                onClick={() => openPayDialog(dk.id)}
+                              >
+                                <Wallet className="w-3 h-3" />
+                              </Button>
                               <Button size="sm" variant="destructive" onClick={() => handleDelete(dk.id)} className="h-7 px-2">
                                 <Trash2 className="w-3 h-3" />
                               </Button>
@@ -875,6 +914,49 @@ export default function DonKinhPage() {
           </>
         )}
       </div>
+      {payDialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closePayDialog}>
+          <div className="bg-white rounded-lg shadow-lg w-full max-w-xs p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-sm font-semibold">Cập nhật thanh toán</h2>
+            <div className="space-y-2">
+              <Input
+                type="number"
+                placeholder="Nhập số tiền (nghìn VND)"
+                value={payAmount}
+                onChange={(e) => setPayAmount(e.target.value)}
+                autoFocus
+              />
+              <div className="text-[11px] text-muted-foreground">Ví dụ: nhập 50 nghĩa là 50.000đ</div>
+              <div className="flex gap-2 justify-end pt-1">
+                <Button type="button" variant="outline" size="sm" onClick={closePayDialog}>Hủy</Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={async () => {
+                    if (!payDonId) return;
+                    const add = parseInt(payAmount, 10) * 1000;
+                    if (!add || add <= 0) {
+                      toast.error('Số tiền không hợp lệ');
+                      return;
+                    }
+                    try {
+                      const res = await axios.patch('/api/don-kinh', { id: payDonId, add_payment: add });
+                      const updated = res.data.data as DonKinh | undefined;
+                      if (updated) {
+                        setDonKinhs((prev) => prev.map((d) => (d.id === payDonId ? { ...d, ...updated } : d)));
+                      }
+                      toast.success('Đã cập nhật thanh toán');
+                      closePayDialog();
+                    } catch {
+                      toast.error('Lỗi cập nhật thanh toán');
+                    }
+                  }}
+                >Lưu</Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </ProtectedRoute>
   );
 }

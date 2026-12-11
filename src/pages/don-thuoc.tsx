@@ -6,12 +6,11 @@ import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { Pagination, SimplePagination } from '../components/ui/pagination';
-import { Pencil, Trash2, Settings, Wallet, Phone, MessageSquare, MessageCircle, Search } from 'lucide-react';
+import { Pencil, Trash2, Wallet, Phone, MessageSquare, MessageCircle, Search } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import Link from 'next/link';
-import { format } from 'date-fns';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { FeatureGate } from '../components/FeatureGate';
 import { useBranch } from '../contexts/BranchContext';
@@ -373,7 +372,6 @@ export default function DonThuocPage() {
   const [donThuocs, setDonThuocs] = useState<DonThuoc[]>([]);
   const [search, setSearch] = useState('');
   const [searchDebounced, setSearchDebounced] = useState('');
-  const [filterDate, setFilterDate] = useState('');
   const [filterNo, setFilterNo] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(50);
@@ -417,7 +415,7 @@ export default function DonThuocPage() {
 
   useEffect(() => {
     setSelectedDonThuocId(null);
-  }, [currentPage, rowsPerPage, searchDebounced, filterDate, filterNo]);
+  }, [currentPage, rowsPerPage, searchDebounced, filterNo]);
 
   useEffect(() => {
     setMobileQuickFilter(filterNo ? 'debt' : 'all');
@@ -431,19 +429,18 @@ export default function DonThuocPage() {
     return () => window.clearTimeout(timer);
   }, [showMobileSearch]);
 
-  const handleSettingsClick = () => {
+  const handleProfitViewChange = useCallback((value: 'basic' | 'profit') => {
     if (!canViewProfit) {
       toast.error('Bạn không có quyền xem lãi');
       return;
     }
-    if (showProfit) {
-      setShowProfit(false);
-      toast.success('Đã ẩn cột lãi');
-    } else {
-      setShowProfit(true);
-      toast.success('Đã hiện cột lãi');
-    }
-  };
+
+    const nextShowProfit = value === 'profit';
+    if (nextShowProfit === showProfit) return;
+
+    setShowProfit(nextShowProfit);
+    toast.success(nextShowProfit ? 'Đã hiện cột lãi' : 'Đã ẩn cột lãi');
+  }, [canViewProfit, showProfit]);
 
   // Fetch danh sách đơn thuốc với pagination
   useEffect(() => {
@@ -462,7 +459,6 @@ export default function DonThuocPage() {
         });
         
         if (searchDebounced && searchDebounced.trim()) params.append('search', searchDebounced.trim());
-        if (filterDate) params.append('filterDate', filterDate);
         if (filterNo) params.append('filterNo', 'true');
         
         const res = await axios.get(`/api/don-thuoc?${params.toString()}`, {
@@ -493,7 +489,7 @@ export default function DonThuocPage() {
     };
     fetchDonThuocs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, rowsPerPage, searchDebounced, filterDate, filterNo]);
+  }, [currentPage, rowsPerPage, searchDebounced, filterNo]);
 
   // Fetch chi tiết đơn thuốc
   const fetchChiTietDonThuoc = useCallback(async (donthuocid: number) => {
@@ -582,12 +578,10 @@ export default function DonThuocPage() {
       toast.error('Bạn không có quyền xem lãi');
       return;
     }
-    setShowProfit((prev) => {
-      const next = !prev;
-      toast.success(next ? 'Đã hiện cột lãi' : 'Đã ẩn cột lãi');
-      return next;
-    });
-  }, [canViewProfit]);
+    const nextShowProfit = !showProfit;
+    setShowProfit(nextShowProfit);
+    toast.success(nextShowProfit ? 'Đã bật xem lãi' : 'Đã tắt xem lãi');
+  }, [canViewProfit, showProfit]);
 
   const openPayDialog = useCallback((id: number) => {
     setPayDonId(id);
@@ -653,10 +647,10 @@ export default function DonThuocPage() {
 
             <div
               className={`overflow-hidden transition-all duration-300 ease-out ${
-                showMobileSearch ? 'max-h-28 opacity-100' : 'max-h-0 opacity-0'
+                showMobileSearch ? 'max-h-14 opacity-100' : 'max-h-0 opacity-0'
               }`}
             >
-              <div className="space-y-2 px-4 pb-2">
+              <div className="px-4 pb-2">
                 <Input
                   ref={mobileSearchInputRef}
                   placeholder="Tìm theo tên, mã BN, SĐT..."
@@ -665,15 +659,6 @@ export default function DonThuocPage() {
                     setSearch(e.target.value);
                   }}
                   className="h-9 border-white/30 bg-white text-slate-900 placeholder:text-slate-400"
-                />
-                <Input
-                  type="date"
-                  value={filterDate}
-                  onChange={(e) => {
-                    setFilterDate(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="h-9 border-white/30 bg-white text-slate-900"
                 />
               </div>
             </div>
@@ -719,47 +704,41 @@ export default function DonThuocPage() {
           </div>
 
           {/* Desktop Controls */}
-          <div className="hidden lg:flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Input
-                placeholder="Tìm theo tên, mã BN, SĐT, địa chỉ..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                }}
-                className="w-64"
-              />
-              {canViewProfit && (
-                <Button variant={showProfit ? 'default' : 'outline'} size="sm" type="button" onClick={handleSettingsClick} className="h-10 px-3">
-                  <Settings className="w-4 h-4" />
-                </Button>
-              )}
-              <Input
-                type="date"
-                value={filterDate}
-                onChange={(e) => {
-                  setFilterDate(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-40"
-              />
-              <Button
-                variant={filterNo ? 'default' : 'outline'}
-                onClick={() => {
-                  setFilterNo(!filterNo);
-                  setCurrentPage(1);
-                }}
+          <div className="hidden lg:flex flex-col sm:flex-row gap-4 items-center mb-4">
+            <Input
+              placeholder="Tìm theo tên, mã BN, SĐT, địa chỉ..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+              }}
+              className="w-full sm:w-1/3"
+            />
+            <Button
+              variant={filterNo ? 'default' : 'outline'}
+              onClick={() => {
+                setFilterNo(!filterNo);
+                setCurrentPage(1);
+              }}
+            >
+              Chỉ hiện đơn còn nợ
+            </Button>
+            {canViewProfit && (
+              <select
+                value={showProfit ? 'profit' : 'basic'}
+                onChange={(e) => handleProfitViewChange(e.target.value as 'basic' | 'profit')}
+                className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm"
               >
-                Chỉ hiện đơn còn nợ
-              </Button>
-            </div>
+                <option value="basic">Xem: Mặc định</option>
+                <option value="profit">Xem: Có lãi</option>
+              </select>
+            )}
             <select
               value={rowsPerPage}
               onChange={(e) => {
                 setRowsPerPage(+e.target.value);
                 setCurrentPage(1);
               }}
-              className="border px-2 py-1 rounded text-sm"
+              className="ml-auto border px-2 py-1 rounded text-sm h-10"
             >
               {[50, 100, 200, 500].map((val) => (
                 <option key={val} value={val}>{val}</option>
