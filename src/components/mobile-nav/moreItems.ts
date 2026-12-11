@@ -47,7 +47,7 @@ export function getMoreMenuItems(
     { href: '/ton-kho-chuoi', label: 'Tồn kho chuỗi', icon: BarChart3, feature: 'multi_branch' },
     { href: '/bao-cao-chuoi', label: 'Báo cáo chuỗi', icon: BarChart3, feature: 'chain_reports' },
     { href: '/cham-soc-khach-hang', label: 'Chăm sóc KH', icon: Users, feature: 'crm' },
-    { href: '/quan-ly-ghi-chu-khach-hang', label: 'Việc cần làm KH', icon: CalendarDays, feature: 'crm' },
+    { href: '/quan-ly-ghi-chu-khach-hang', label: 'Ghi chú KH', icon: CalendarDays, feature: 'crm' },
     { href: '/cau-hinh-in', label: 'Cấu hình in', icon: Printer },
     { href: '/tem-kinh', label: 'In tem kính', icon: Printer, feature: 'print_config' },
     { href: '/cai-dat-nhan-tin', label: 'Nhắn tin tự động', icon: Send, visible: isOwnerAdmin },

@@ -214,6 +214,7 @@ async function clearClinicalData(tenantId: string, warnings: string[]): Promise<
     'NhaCungCap',
 
     // Messaging / billing / config (also CASCADE; safe to clear early)
+    'nhac_viec',
     'tin_nhan',
     'thong_bao',
     'tin_nhan_platform',

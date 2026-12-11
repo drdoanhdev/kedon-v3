@@ -161,8 +161,8 @@ export default function QuanLyGhiChuKhachHangPage() {
       <FeatureGate feature="crm">
         <div className="min-h-screen bg-[#f8fafc] pb-10">
           <AppPageHeader
-            title="Việc cần làm KH"
-            subtitle="Theo dõi công việc chăm sóc"
+            title="Ghi chú khách hàng"
+            subtitle="Ghi chú quan trọng và thường theo bệnh nhân"
           />
           <NotesStatsBar
             stats={{ total: notes.filter(n => !n.deleted_at).length, important: importantCount, today: 0 }}

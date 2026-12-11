@@ -423,7 +423,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
   {
     id: 'crm',
     title: 'CRM & chăm sóc khách hàng',
-    description: 'Chấm điểm khách, theo dõi liên hệ và việc cần làm.',
+    description: 'Chấm điểm khách, theo dõi liên hệ và ghi chú KH.',
     items: [
       {
         id: 'crm-care',
@@ -438,12 +438,12 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         featureKey: 'crm',
       },
       {
-        id: 'customer-todos',
-        name: 'Việc cần làm khách hàng',
-        summary: 'Ghi chú quan trọng, nhắc việc và ghi chú thường cho KH.',
+        id: 'customer-notes',
+        name: 'Ghi chú khách hàng',
+        summary: 'Ghi chú quan trọng và thường theo bệnh nhân.',
         details: [
           'Quản lý ghi chú theo mức độ ưu tiên',
-          'Nhắc follow-up chăm sóc sau khám',
+          'Inbox ghi chú toàn chi nhánh (gói CRM)',
         ],
         href: '/quan-ly-ghi-chu-khach-hang',
         featureKey: 'crm',
@@ -452,16 +452,17 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
   },
   {
     id: 'internal-ops',
-    title: 'Nội bộ: nhắc việc, thông báo',
+    title: 'Việc cần làm & thông báo',
     description: 'Công cụ phối hợp trong phòng khám.',
     items: [
       {
-        id: 'internal-tasks',
-        name: 'Nhắc việc nội bộ',
-        summary: 'Task list / kanban giao việc nội bộ.',
+        id: 'unified-tasks',
+        name: 'Việc cần làm',
+        summary: 'Hub việc nội bộ và việc gắn khách hàng (hạn, giao việc, kanban).',
         details: [
+          'Một inbox: phạm vi Nội bộ hoặc Khách hàng',
           'Loại việc, mức ưu tiên, người nhận, hạn hoàn thành',
-          'Theo dõi trạng thái công việc trong phòng khám',
+          'Tạo việc KH từ hồ sơ bệnh nhân / kê đơn',
         ],
         href: '/nhac-viec',
       },

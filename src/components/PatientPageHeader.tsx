@@ -60,6 +60,10 @@ export interface PatientDesktopCardProps extends BaseProps {
   className?: string;
 }
 
+function buildAddTaskHref(bn: PatientHeaderBenhNhan): string {
+  return `/nhac-viec?pham_vi=khach_hang&benhnhan_id=${bn.id}&ten=${encodeURIComponent(bn.ten || '')}&new=1`;
+}
+
 function clamp01(v: number) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
@@ -308,6 +312,15 @@ export function PatientMobileHeader({
                       Ghi chú
                     </button>
                   )}
+                  {benhNhan?.id ? (
+                    <Link
+                      href={buildAddTaskHref(benhNhan)}
+                      className="block w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition-colors border-t border-gray-50"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Thêm việc
+                    </Link>
+                  ) : null}
                   {pageLinks.map((link) => (
                     <Link
                       key={link.href}
@@ -643,6 +656,15 @@ export function PatientDesktopCard({
                         Ghi chú
                       </button>
                     )}
+                    {benhNhan?.id ? (
+                      <Link
+                        href={buildAddTaskHref(benhNhan)}
+                        className="block w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors border-t border-gray-50"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        Thêm việc
+                      </Link>
+                    ) : null}
                     {pageLinks.map((link) => (
                       <Link
                         key={link.href}

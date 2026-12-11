@@ -215,6 +215,7 @@ Theo dõi trạng thái migration trên từng database.
 | V092 | V092_drop_nhom_gia_gong.sql | Gỡ nhóm giá gọng (legacy) | | |
 | V093 | V093_multi_branch_enhancements.sql | Đa CN: multi-assignment, chấm công, lab DonKinh, print agent, KM, BH, PO tròng, extra_branches | | |
 | V094 | V094_drop_face_and_waiting_room.sql | Gỡ face recognition + phòng chờ: drop face_*, PendingFaces, ChoKham, waiting_cleanup_*; strip plan features | | |
+| V096 | V096_nhac_viec_pham_vi_benhnhan.sql | Hub Việc cần làm: `pham_vi` (noi_bo/khach_hang) + `benhnhan_id` trên `nhac_viec` | | |
 
 ---
 

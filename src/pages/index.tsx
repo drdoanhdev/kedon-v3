@@ -361,6 +361,9 @@ export default function HomePage() {
                 {totalVCL > 0 && (
                   <Link href="/lich-hen" className="block text-center text-xs text-blue-600 hover:text-blue-800 font-medium pt-1">Xem chi tiết →</Link>
                 )}
+                <Link href="/nhac-viec" className="block text-center text-xs text-slate-500 hover:text-blue-700 font-medium pt-1 border-t border-gray-50 mt-1">
+                  Mở hub Việc cần làm →
+                </Link>
               </div>
             </div>
 

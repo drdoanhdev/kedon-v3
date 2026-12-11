@@ -23,8 +23,10 @@ type QuickNhacViec = {
   mo_ta: string | null;
   do_uu_tien: string;
   trang_thai: string;
+  pham_vi?: string;
   han_chot: string | null;
   created_at: string;
+  benhnhan?: { id: number; ten: string | null } | null;
 };
 
 const OPEN_TASK_STATUSES = new Set(['chua_lam', 'dang_lam']);
@@ -113,7 +115,7 @@ export default function Header() {
     { href: '/bao-cao', label: 'Báo cáo', icon: BarChart, feature: 'basic_reports' },
     { href: '/bao-cao-super', label: 'Báo cáo Pro', icon: BarChart, feature: 'advanced_reports' },
     { href: '/cham-soc-khach-hang', label: 'Chăm sóc KH', icon: Users, feature: 'crm' },
-    { href: '/quan-ly-ghi-chu-khach-hang', label: 'Việc cần làm KH', icon: CalendarDays, feature: 'crm' },
+    { href: '/quan-ly-ghi-chu-khach-hang', label: 'Ghi chú KH', icon: CalendarDays, feature: 'crm' },
     // Chuỗi — chỉ mục dùng hàng tuần (nâng cao: giá CN / lab / chấm công / KM… vào /tinh-nang hoặc URL trực tiếp)
     { href: '/quan-ly-chuoi', label: 'Quản lý chuỗi', icon: Building2, feature: 'multi_branch' },
     { href: '/dieu-chuyen-kho', label: 'Điều chuyển kho', icon: ArrowRightLeft, feature: 'branch_transfer' },
@@ -312,7 +314,7 @@ export default function Header() {
               <button
                 type="button"
                 className={`relative p-2 rounded-lg transition-colors ${isTaskOpen || isActivePage('/nhac-viec') ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100 hover:text-blue-600'}`}
-                title="Nhắc việc nội bộ"
+                title="Việc cần làm"
                 onClick={async () => {
                   const next = !isTaskOpen;
                   setIsTaskOpen(next);
@@ -349,6 +351,7 @@ export default function Header() {
                       const uuTien = UU_TIEN_LABEL[item.do_uu_tien] || UU_TIEN_LABEL.normal;
                       const hanLabel = formatHanChot(item.han_chot);
                       const isOverdue = Boolean(hanLabel?.startsWith('Quá hạn') || hanLabel === 'Hạn hôm nay');
+                      const isKh = item.pham_vi === 'khach_hang';
                       return (
                         <Link
                           key={item.id}
@@ -362,10 +365,15 @@ export default function Header() {
                               {uuTien.label}
                             </span>
                           </div>
+                          {isKh && item.benhnhan?.ten && (
+                            <p className="text-xs text-teal-700 mt-1 line-clamp-1">{item.benhnhan.ten}</p>
+                          )}
                           {item.mo_ta && (
                             <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.mo_ta}</p>
                           )}
                           <div className="flex items-center gap-2 mt-1.5 text-[11px] text-gray-400">
+                            <span className={isKh ? 'text-teal-600' : ''}>{isKh ? 'KH' : 'Nội bộ'}</span>
+                            <span>·</span>
                             <span>{TRANG_THAI_LABEL[item.trang_thai] || item.trang_thai}</span>
                             {hanLabel && (
                               <>

@@ -30,7 +30,7 @@ Route = tên file (kebab-case). `_app.tsx` là shell (Auth + Branch + axios inte
 | `don-thuoc-mau.tsx` | `/don-thuoc-mau` | Mẫu đơn thuốc |
 | `loc-trung.tsx` | `/loc-trung` | Phát hiện trùng + merge |
 | `lich-hen.tsx` | `/lich-hen` | Lịch hẹn tái khám |
-| `quan-ly-ghi-chu-khach-hang.tsx` | `/quan-ly-ghi-chu-khach-hang` | Inbox ghi chú BN |
+| `quan-ly-ghi-chu-khach-hang.tsx` | `/quan-ly-ghi-chu-khach-hang` | Inbox ghi chú BN (không phải task) |
 | `tien-luong-ksct.tsx` | `/tien-luong-ksct` | Tiên lượng KSCT |
 | `cham-soc-khach-hang.tsx` | `/cham-soc-khach-hang` | CRM (feature-gated) |
 
@@ -41,7 +41,7 @@ Route = tên file (kebab-case). `_app.tsx` là shell (Auth + Branch + axios inte
 | Kho | `/quan-ly-kho`, `/quan-ly-kho-thuoc`, `/quan-ly-kho-gong`, `/danh-muc`, `/dieu-chuyen-kho`, `/tem-kinh` |
 | Báo cáo | `/bao-cao`, `/bao-cao-super`, `/bao-cao-chuoi` |
 | Chuỗi | `/quan-ly-chuoi`, `/gia-chi-nhanh`, `/ton-kho-chuoi`, `/dat-hang-ncc-chuoi`, `/khuyen-mai-chuoi`, `/bao-hanh-lien-chi-nhanh`, `/lab-gia-cong`, `/cham-cong` |
-| Vận hành | `/nhac-viec`, `/thong-bao`, `/cau-hinh-in`, `/cai-dat-nhan-tin`, `/cai-dat`, `/quan-ly-phong-kham`, `/quan-ly-nguoi-dung`, `/quan-ly-vai-tro`, `/billing`, `/huong-dan`, `/tinh-nang` |
+| Vận hành | `/nhac-viec` (hub Việc cần làm: nội bộ + KH), `/thong-bao`, `/cau-hinh-in`, `/cai-dat-nhan-tin`, `/cai-dat`, `/quan-ly-phong-kham`, `/quan-ly-nguoi-dung`, `/quan-ly-vai-tro`, `/billing`, `/huong-dan`, `/tinh-nang` |
 | Admin | `/admin` |
 | Redirect | `/quan-ly-kinh` → kho gọng; `/tin-nhan` → thông báo |
 

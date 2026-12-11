@@ -1,8 +1,10 @@
 import React from 'react';
+import Link from 'next/link';
 import {
   BellRing,
   Building2,
   CalendarDays,
+  CheckSquare,
   ClipboardList,
   Eye,
   NotebookPen,
@@ -294,14 +296,23 @@ export function PatientRecordTabs({
               ))}
             </div>
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8"
-            onClick={() => openPatientNotesManager(patient)}
-          >
-            <BellRing className="mr-1 h-3.5 w-3.5" /> Quản lý ghi chú
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8"
+              onClick={() => openPatientNotesManager(patient)}
+            >
+              <BellRing className="mr-1 h-3.5 w-3.5" /> Quản lý ghi chú
+            </Button>
+            <Button size="sm" variant="outline" className="h-8" asChild>
+              <Link
+                href={`/nhac-viec?pham_vi=khach_hang&benhnhan_id=${patient.id}&ten=${encodeURIComponent(patient.ten || '')}&new=1`}
+              >
+                <CheckSquare className="mr-1 h-3.5 w-3.5" /> Thêm việc
+              </Link>
+            </Button>
+          </div>
         </div>
       )}
 

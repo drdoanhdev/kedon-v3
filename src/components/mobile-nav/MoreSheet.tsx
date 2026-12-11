@@ -114,7 +114,7 @@ export function MoreSheet({
                   </span>
                 )}
               </div>
-              <span className="text-sm font-medium text-blue-900">Nhắc việc</span>
+              <span className="text-sm font-medium text-blue-900">Việc cần làm</span>
             </Link>
           </div>
 
