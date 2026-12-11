@@ -5,6 +5,11 @@ export type DeleteBranchResult =
   | { ok: true }
   | { ok: false; status: 400; error: string };
 
+function isMissingRelation(error: { message?: string; code?: string } | null): boolean {
+  const msg = (error?.message || '').toLowerCase();
+  return error?.code === '42P01' || msg.includes('does not exist') || msg.includes('schema cache');
+}
+
 async function countEq(
   supabase: SupabaseClient,
   table: string,
@@ -27,9 +32,38 @@ async function countEq(
   return count || 0;
 }
 
+async function deleteByBranchId(
+  supabase: SupabaseClient,
+  table: string,
+  tenantId: string,
+  branchId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from(table)
+    .delete()
+    .eq('tenant_id', tenantId)
+    .eq('branch_id', branchId);
+  if (error && !isMissingRelation(error)) throw error;
+}
+
+async function nullifyBranchColumn(
+  supabase: SupabaseClient,
+  table: string,
+  column: string,
+  tenantId: string,
+  branchId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from(table)
+    .update({ [column]: null })
+    .eq('tenant_id', tenantId)
+    .eq(column, branchId);
+  if (error && !isMissingRelation(error)) throw error;
+}
+
 /**
- * Xóa chi nhánh khi không còn dữ liệu nghiệp vụ / tồn kho.
- * Tự dọn lịch sử phiếu chuyển kho + dòng tồn = 0 gắn CN này.
+ * Xóa chi nhánh khi không còn BN/đơn/tồn > 0.
+ * Tự dọn lịch sử kho, phiếu chuyển, BH/lab/PO gắn CN này.
  */
 export async function deleteBranchIfEmpty(
   supabase: SupabaseClient,
@@ -101,13 +135,13 @@ export async function deleteBranchIfEmpty(
     };
   }
 
-  // Dọn log + phiếu chuyển kho lịch sử (đã hoàn tất/hủy) — FK không CASCADE
+  // --- Dọn dữ liệu phụ thuộc (FK không CASCADE) ---
+
   const { data: transferRows, error: transferListErr } = await supabase
     .from('branch_transfers')
     .select('id')
     .eq('tenant_id', tenantId)
     .or(`from_branch_id.eq.${branchId},to_branch_id.eq.${branchId}`);
-
   if (transferListErr) throw transferListErr;
 
   const transferIds = (transferRows || []).map((r) => r.id as string);
@@ -117,7 +151,7 @@ export async function deleteBranchIfEmpty(
       .delete()
       .eq('tenant_id', tenantId)
       .in('transfer_id', transferIds);
-    if (logErr) throw logErr;
+    if (logErr && !isMissingRelation(logErr)) throw logErr;
 
     const { error: tfErr } = await supabase
       .from('branch_transfers')
@@ -127,29 +161,48 @@ export async function deleteBranchIfEmpty(
     if (tfErr) throw tfErr;
   }
 
-  // Log còn sót theo cặp CN (nếu transfer_id null / lệch)
   const { error: orphanLogErr } = await supabase
     .from('branch_transfer_inventory_logs')
     .delete()
     .eq('tenant_id', tenantId)
     .or(`from_branch_id.eq.${branchId},to_branch_id.eq.${branchId}`);
-  if (orphanLogErr) throw orphanLogErr;
+  if (orphanLogErr && !isMissingRelation(orphanLogErr)) throw orphanLogErr;
 
   const { error: patientTfErr } = await supabase
     .from('patient_transfers')
     .delete()
     .eq('tenant_id', tenantId)
     .or(`from_branch_id.eq.${branchId},to_branch_id.eq.${branchId}`);
-  if (patientTfErr) throw patientTfErr;
+  if (patientTfErr && !isMissingRelation(patientTfErr)) throw patientTfErr;
 
-  // Xóa dòng tồn = 0 / catalog gắn CN (đã chặn ton > 0 ở trên)
+  // Lịch sử nhập/xuất/hủy kho + sổ kho
+  const inventoryHistoryTables = [
+    'thuoc_nhap_kho',
+    'thuoc_huy',
+    'frame_import',
+    'frame_export',
+    'lens_import',
+    'lens_export_sale',
+    'lens_export_damaged',
+    'nhom_gia_gong_nhap',
+    'stock_movement',
+    'ChoKham',
+  ] as const;
+
+  for (const table of inventoryHistoryTables) {
+    await deleteByBranchId(supabase, table, tenantId, branchId);
+  }
+
+  // Nullify FK nullable trỏ tới CN (đơn/BH/lab/PO của CN khác có thể còn)
+  await nullifyBranchColumn(supabase, 'DonKinh', 'lab_branch_id', tenantId, branchId);
+  await nullifyBranchColumn(supabase, 'hen_kham_lai', 'branch_id', tenantId, branchId);
+  await nullifyBranchColumn(supabase, 'branch_warranties', 'sale_branch_id', tenantId, branchId);
+  await nullifyBranchColumn(supabase, 'branch_warranties', 'service_branch_id', tenantId, branchId);
+  await nullifyBranchColumn(supabase, 'lens_purchase_order_items', 'branch_id', tenantId, branchId);
+
+  // Dòng tồn = 0 / catalog gắn CN
   for (const table of ['lens_stock', 'GongKinh', 'Thuoc'] as const) {
-    const { error } = await supabase
-      .from(table)
-      .delete()
-      .eq('tenant_id', tenantId)
-      .eq('branch_id', branchId);
-    if (error) throw error;
+    await deleteByBranchId(supabase, table, tenantId, branchId);
   }
 
   const { error: deleteErr } = await supabase
@@ -165,7 +218,7 @@ export async function deleteBranchIfEmpty(
         ok: false,
         status: 400,
         error:
-          'Chi nhánh còn dữ liệu liên quan (nhập/xuất kho, bảo hành, lab…). Hãy ngưng hoạt động chi nhánh thay vì xóa, hoặc dọn hết dữ liệu gắn chi nhánh này.',
+          'Vẫn còn dữ liệu gắn chi nhánh này (không dọn được tự động). Hãy ngưng hoạt động chi nhánh, hoặc liên hệ hỗ trợ kèm nội dung lỗi kỹ thuật.',
       };
     }
     throw deleteErr;
