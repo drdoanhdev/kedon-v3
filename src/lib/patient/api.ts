@@ -94,49 +94,58 @@ export async function hardDeletePatientNoteApi(id: number): Promise<void> {
   await axios.delete('/api/benh-nhan/notes?hard=1', { data: { id, hard: true } });
 }
 
-export async function fetchPatientRecordBundle(benhnhanid: number): Promise<{
+export async function fetchPatientRecordBundle(
+  benhnhanid: number,
+  options?: { includeMedicine?: boolean }
+): Promise<{
   donThuocs: DonThuoc[];
   chiTietMap: Record<number, ChiTietDonThuoc[]>;
   dienTiens: DienTien[];
   donKinhs: DonKinh[];
   henKhams: HenKham[];
 }> {
+  const includeMedicine = options?.includeMedicine !== false;
   const timestamp = Date.now();
   const headers = { ...NO_CACHE_HEADERS };
 
-  const resDon = await axios.get(`/api/don-thuoc?benhnhanid=${benhnhanid}&limit=20&_t=${timestamp}`, {
-    headers,
-  });
-  const donThuocs: DonThuoc[] = resDon.data.data || [];
-
-  const chiTietResponses = await Promise.all(
-    donThuocs.map((don) =>
-      axios.get(`/api/chi-tiet-don-thuoc?donthuocid=${don.id}&_t=${timestamp}`, { headers })
-    )
-  );
+  let donThuocs: DonThuoc[] = [];
   const chiTietMap: Record<number, ChiTietDonThuoc[]> = {};
-  chiTietResponses.forEach((res, idx) => {
-    const donId = donThuocs[idx].id;
-    chiTietMap[donId] = (res.data.data || []).map((item: ChiTietDonThuoc) => ({
-      thuoc: { id: item.thuoc.id, tenthuoc: item.thuoc.tenthuoc },
-      soluong: item.soluong,
-    }));
-  });
+  let dienTiens: DienTien[] = [];
 
-  const resDienTien = await axios.get(`/api/dien-tien?benhnhanid=${benhnhanid}&_t=${timestamp}`, {
-    headers,
-  });
-  const resDonKinh = await axios.get(`/api/don-kinh?benhnhanid=${benhnhanid}&limit=20&_t=${timestamp}`, {
-    headers,
-  });
-  const resHenKham = await axios.get(`/api/hen-kham-lai?benhnhanid=${benhnhanid}&_t=${timestamp}`, {
-    headers,
-  });
+  if (includeMedicine) {
+    const resDon = await axios.get(`/api/don-thuoc?benhnhanid=${benhnhanid}&limit=20&_t=${timestamp}`, {
+      headers,
+    });
+    donThuocs = resDon.data.data || [];
+
+    const chiTietResponses = await Promise.all(
+      donThuocs.map((don) =>
+        axios.get(`/api/chi-tiet-don-thuoc?donthuocid=${don.id}&_t=${timestamp}`, { headers })
+      )
+    );
+    chiTietResponses.forEach((res, idx) => {
+      const donId = donThuocs[idx].id;
+      chiTietMap[donId] = (res.data.data || []).map((item: ChiTietDonThuoc) => ({
+        thuoc: { id: item.thuoc.id, tenthuoc: item.thuoc.tenthuoc },
+        soluong: item.soluong,
+      }));
+    });
+
+    const resDienTien = await axios.get(`/api/dien-tien?benhnhanid=${benhnhanid}&_t=${timestamp}`, {
+      headers,
+    });
+    dienTiens = (resDienTien.data.data || []) as DienTien[];
+  }
+
+  const [resDonKinh, resHenKham] = await Promise.all([
+    axios.get(`/api/don-kinh?benhnhanid=${benhnhanid}&limit=20&_t=${timestamp}`, { headers }),
+    axios.get(`/api/hen-kham-lai?benhnhanid=${benhnhanid}&_t=${timestamp}`, { headers }),
+  ]);
 
   return {
     donThuocs,
     chiTietMap,
-    dienTiens: (resDienTien.data.data || []) as DienTien[],
+    dienTiens,
     donKinhs: (resDonKinh.data.data || []) as DonKinh[],
     henKhams: (resHenKham.data.data || []) as HenKham[],
   };

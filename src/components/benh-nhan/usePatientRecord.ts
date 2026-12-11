@@ -65,7 +65,8 @@ export function usePatientRecord(options: {
       return;
     }
     try {
-      const bundle = await fetchPatientRecordBundle(benhnhanid);
+      const includeMedicine = isModuleEnabled('prescription_medicine');
+      const bundle = await fetchPatientRecordBundle(benhnhanid, { includeMedicine });
       setDonThuocs(bundle.donThuocs);
       setChiTietDonThuocs(bundle.chiTietMap);
       setDienTiens({ [benhnhanid]: bundle.dienTiens });
@@ -76,7 +77,7 @@ export function usePatientRecord(options: {
       toast.error(`Lỗi tải dữ liệu: ${message}`);
       clearRecord();
     }
-  }, [clearRecord]);
+  }, [clearRecord, isModuleEnabled]);
 
   const loadHistoryNotesForTab = useCallback(async (benhnhanid: number) => {
     if (!benhnhanid) return;
