@@ -13,6 +13,14 @@ export interface BenhNhan {
   branch?: { id: string; ten_chi_nhanh: string } | null;
 }
 
+export interface PatientNotePatientRef {
+  id: number;
+  ten: string | null;
+  dienthoai?: string | null;
+  diachi?: string | null;
+  namsinh?: string | null;
+}
+
 export interface PatientNote {
   id: number;
   benhnhan_id: number;
@@ -21,6 +29,8 @@ export interface PatientNote {
   note_type: 'important' | 'normal';
   deleted_at?: string | null;
   created_at: string;
+  /** Có khi list toàn chi nhánh (không filter benhnhanid) */
+  patient?: PatientNotePatientRef | null;
 }
 
 export interface DonThuoc {

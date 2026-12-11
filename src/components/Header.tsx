@@ -115,7 +115,7 @@ export default function Header() {
     { href: '/bao-cao', label: 'Báo cáo', icon: BarChart, feature: 'basic_reports' },
     { href: '/bao-cao-super', label: 'Báo cáo Pro', icon: BarChart, feature: 'advanced_reports' },
     { href: '/cham-soc-khach-hang', label: 'Chăm sóc KH', icon: Users, feature: 'crm' },
-    { href: '/quan-ly-ghi-chu-khach-hang', label: 'Ghi chú KH', icon: CalendarDays, feature: 'crm' },
+    { href: '/nhac-viec?tab=ghi_chu', label: 'Ghi chú BN', icon: CalendarDays },
     // Chuỗi — chỉ mục dùng hàng tuần (nâng cao: giá CN / lab / chấm công / KM… vào /tinh-nang hoặc URL trực tiếp)
     { href: '/quan-ly-chuoi', label: 'Quản lý chuỗi', icon: Building2, feature: 'multi_branch' },
     { href: '/dieu-chuyen-kho', label: 'Điều chuyển kho', icon: ArrowRightLeft, feature: 'branch_transfer' },

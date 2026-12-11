@@ -67,11 +67,11 @@ const pageMetaByPath: PageMetaEntry[] = [
   },
   {
     match: (p) => p.startsWith('/quan-ly-ghi-chu-khach-hang'),
-    meta: { title: 'Ghi chú khách hàng', subtitle: 'Ghi chú quan trọng và thường theo bệnh nhân' },
+    meta: { title: 'Ghi chú BN', subtitle: 'Chuyển tới hub Việc cần làm' },
   },
   {
     match: (p) => p.startsWith('/nhac-viec'),
-    meta: { title: 'Việc cần làm', subtitle: 'Nội bộ và khách hàng — một chỗ theo dõi' },
+    meta: { title: 'Việc cần làm', subtitle: 'Việc nội bộ, việc KH và ghi chú bệnh nhân' },
   },
   {
     match: (p) => p.startsWith('/dieu-chuyen-kho'),

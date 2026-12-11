@@ -66,6 +66,16 @@ export async function fetchPatientNotes(
   return (res.data?.data || []) as PatientNote[];
 }
 
+/** Inbox ghi chú toàn chi nhánh (kèm patient). */
+export async function fetchBranchPatientNotes(includeDeleted = true): Promise<PatientNote[]> {
+  const res = await axios.get(
+    cacheBustUrl(
+      `/api/benh-nhan/notes?includeDeleted=${includeDeleted ? 1 : 0}`
+    )
+  );
+  return (res.data?.data || []) as PatientNote[];
+}
+
 export async function createPatientNoteApi(payload: {
   benhnhanid: number;
   content: string;

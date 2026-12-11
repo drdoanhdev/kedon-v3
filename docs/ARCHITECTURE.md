@@ -30,7 +30,7 @@ Route = tên file (kebab-case). `_app.tsx` là shell (Auth + Branch + axios inte
 | `don-thuoc-mau.tsx` | `/don-thuoc-mau` | Mẫu đơn thuốc |
 | `loc-trung.tsx` | `/loc-trung` | Phát hiện trùng + merge |
 | `lich-hen.tsx` | `/lich-hen` | Lịch hẹn tái khám |
-| `quan-ly-ghi-chu-khach-hang.tsx` | `/quan-ly-ghi-chu-khach-hang` | Inbox ghi chú BN (không phải task) |
+| `quan-ly-ghi-chu-khach-hang.tsx` | `/quan-ly-ghi-chu-khach-hang` | Redirect → `/nhac-viec?tab=ghi_chu` |
 | `tien-luong-ksct.tsx` | `/tien-luong-ksct` | Tiên lượng KSCT |
 | `cham-soc-khach-hang.tsx` | `/cham-soc-khach-hang` | CRM (feature-gated) |
 

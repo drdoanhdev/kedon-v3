@@ -12,14 +12,17 @@ import { Button } from '../components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
+import { fetchBranchPatientNotes } from '@/lib/patient/api';
 import { OPEN_TASK_STATUSES } from '@/lib/nhac-viec/constants';
 import type {
   Member, NhacViec, PhamVi, TaskFormState, TrangThai, ViewMode,
 } from '@/lib/nhac-viec/types';
 import { TaskDialog } from '@/components/nhac-viec/TaskDialog';
-import { TaskFilters, type PhamViFilter } from '@/components/nhac-viec/TaskFilters';
+import { TaskFilters, type HubScope } from '@/components/nhac-viec/TaskFilters';
 import { TaskKanbanView } from '@/components/nhac-viec/TaskKanbanView';
 import { TaskListView } from '@/components/nhac-viec/TaskListView';
+import { HubNotesPanel } from '@/components/nhac-viec/HubNotesPanel';
+import { ImportantNotesStrip } from '@/components/nhac-viec/ImportantNotesStrip';
 
 export default function NhacViecPage() {
   const router = useRouter();
@@ -32,6 +35,8 @@ export default function NhacViecPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [notesCount, setNotesCount] = useState(0);
+  const [notesRefreshKey, setNotesRefreshKey] = useState(0);
 
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     if (typeof window !== 'undefined') {
@@ -40,7 +45,7 @@ export default function NhacViecPage() {
     return 'list';
   });
 
-  const [filterPhamVi, setFilterPhamVi] = useState<PhamViFilter>('');
+  const [filterScope, setFilterScope] = useState<HubScope>('');
   const [filterLoai, setFilterLoai] = useState('');
   const [filterUuTien, setFilterUuTien] = useState('');
   const [filterAssignedMe, setFilterAssignedMe] = useState(false);
@@ -54,6 +59,9 @@ export default function NhacViecPage() {
   const [dragOverCol, setDragOverCol] = useState<TrangThai | null>(null);
   const dragItemId = useRef<number | null>(null);
   const urlBootstrapped = useRef(false);
+
+  const isNotesTab = filterScope === 'ghi_chu';
+  const taskScope: '' | PhamVi = filterScope === 'ghi_chu' ? '' : filterScope;
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
@@ -74,6 +82,15 @@ export default function NhacViecPage() {
     }
   }, [filterAssignedMe]);
 
+  const fetchNotesCount = useCallback(async () => {
+    try {
+      const notes = await fetchBranchPatientNotes(false);
+      setNotesCount(notes.filter((n) => !n.deleted_at).length);
+    } catch {
+      setNotesCount(0);
+    }
+  }, []);
+
   const fetchMembers = useCallback(async () => {
     try {
       const res = await fetchWithAuth('/api/tenants/members');
@@ -83,23 +100,33 @@ export default function NhacViecPage() {
     } catch { /* ignore */ }
   }, []);
 
+  const refreshAll = useCallback(() => {
+    fetchItems();
+    fetchNotesCount();
+    setNotesRefreshKey((k) => k + 1);
+  }, [fetchItems, fetchNotesCount]);
+
   useEffect(() => { fetchItems(); }, [fetchItems]);
   useEffect(() => { fetchMembers(); }, [fetchMembers]);
+  useEffect(() => { fetchNotesCount(); }, [fetchNotesCount]);
 
-  // Prefill từ URL: ?pham_vi=khach_hang&benhnhan_id=&ten=&new=1
   useEffect(() => {
     if (!router.isReady || urlBootstrapped.current) return;
     urlBootstrapped.current = true;
 
     const q = router.query;
+    const tab = String(q.tab || '');
     const phamVi = String(q.pham_vi || '');
     const bnId = Number(q.benhnhan_id);
     const ten = String(q.ten || '');
     const openNew = q.new === '1' || q.new === 'true';
 
-    if (phamVi === 'noi_bo' || phamVi === 'khach_hang') {
-      setFilterPhamVi(phamVi);
+    if (tab === 'ghi_chu' || tab === 'notes') {
+      setFilterScope('ghi_chu');
+    } else if (phamVi === 'noi_bo' || phamVi === 'khach_hang') {
+      setFilterScope(phamVi);
     }
+
     if (phamVi === 'khach_hang' && Number.isFinite(bnId) && bnId > 0) {
       setDefaultPhamVi('khach_hang');
       setDefaultPatient({ id: bnId, ten: ten || `BN #${bnId}` });
@@ -107,13 +134,13 @@ export default function NhacViecPage() {
         setEditingItem(null);
         setDialogOpen(true);
       }
-    } else if (openNew) {
+    } else if (openNew && tab !== 'ghi_chu') {
       setEditingItem(null);
       setDialogOpen(true);
     }
 
-    if (openNew || phamVi || q.benhnhan_id) {
-      const { pham_vi: _p, benhnhan_id: _b, ten: _t, new: _n, ...rest } = q;
+    if (openNew || phamVi || q.benhnhan_id || tab) {
+      const { pham_vi: _p, benhnhan_id: _b, ten: _t, new: _n, tab: _tab, ...rest } = q;
       router.replace({ pathname: '/nhac-viec', query: rest }, undefined, { shallow: true });
     }
   }, [router]);
@@ -125,7 +152,7 @@ export default function NhacViecPage() {
 
   const filtered = items.filter((item) => {
     const phamVi = item.pham_vi || 'noi_bo';
-    if (filterPhamVi && phamVi !== filterPhamVi) return false;
+    if (taskScope && phamVi !== taskScope) return false;
     if (filterLoai && item.loai !== filterLoai) return false;
     if (filterUuTien && item.do_uu_tien !== filterUuTien) return false;
     if (filterAssignedMe && item.assigned_to !== userId && item.assigned_to !== null) return false;
@@ -212,12 +239,12 @@ export default function NhacViecPage() {
     dragItemId.current = null;
   };
 
-  const openCreate = (phamVi?: PhamVi) => {
+  const openCreate = () => {
     setEditingItem(null);
-    setDefaultPhamVi(phamVi || (filterPhamVi || 'noi_bo'));
-    if (phamVi !== 'khach_hang' && filterPhamVi !== 'khach_hang') {
-      setDefaultPatient(null);
-    }
+    const scopeDefault: PhamVi =
+      filterScope === 'khach_hang' || filterScope === 'noi_bo' ? filterScope : 'noi_bo';
+    setDefaultPhamVi(scopeDefault);
+    if (filterScope !== 'khach_hang') setDefaultPatient(null);
     setDialogOpen(true);
   };
 
@@ -238,7 +265,7 @@ export default function NhacViecPage() {
       <div className="max-w-6xl mx-auto px-4 py-6">
         <PageHeader
           title="Việc cần làm"
-          subtitle="Nội bộ và khách hàng — một chỗ theo dõi"
+          subtitle="Việc nội bộ, việc KH và ghi chú bệnh nhân — một chỗ"
           meta={
             pendingCount > 0 ? (
               <span className="text-xs bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold">
@@ -248,38 +275,42 @@ export default function NhacViecPage() {
           }
           actions={
             <>
-              <button type="button" onClick={fetchItems} className="p-2 rounded-lg hover:bg-gray-100 text-gray-500" title="Tải lại">
+              <button type="button" onClick={refreshAll} className="p-2 rounded-lg hover:bg-gray-100 text-gray-500" title="Tải lại">
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               </button>
-              <div className="flex bg-gray-100 rounded-lg p-1 gap-1">
-                <button
-                  type="button"
-                  onClick={() => handleViewMode('list')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                  <LayoutList className="w-4 h-4" />
-                  <span className="hidden sm:inline">Danh sách</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleViewMode('kanban')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${viewMode === 'kanban' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span className="hidden sm:inline">Kanban</span>
-                </button>
-              </div>
-              <Button onClick={() => openCreate()}>
-                <Plus className="w-4 h-4 mr-1" />
-                Thêm việc
-              </Button>
+              {!isNotesTab && (
+                <>
+                  <div className="flex bg-gray-100 rounded-lg p-1 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleViewMode('list')}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                    >
+                      <LayoutList className="w-4 h-4" />
+                      <span className="hidden sm:inline">Danh sách</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleViewMode('kanban')}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${viewMode === 'kanban' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                    >
+                      <LayoutDashboard className="w-4 h-4" />
+                      <span className="hidden sm:inline">Kanban</span>
+                    </button>
+                  </div>
+                  <Button onClick={openCreate}>
+                    <Plus className="w-4 h-4 mr-1" />
+                    Thêm việc
+                  </Button>
+                </>
+              )}
             </>
           }
         />
 
         <TaskFilters
-          filterPhamVi={filterPhamVi}
-          setFilterPhamVi={setFilterPhamVi}
+          filterScope={filterScope}
+          setFilterScope={setFilterScope}
           filterLoai={filterLoai}
           setFilterLoai={setFilterLoai}
           filterUuTien={filterUuTien}
@@ -290,30 +321,44 @@ export default function NhacViecPage() {
           setHideCompleted={setHideCompleted}
           countByStatus={countByStatus}
           countByPhamVi={countByPhamVi}
+          notesCount={notesCount}
         />
 
-        {loading && (
-          <div className="flex justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-          </div>
-        )}
+        {isNotesTab ? (
+          <HubNotesPanel refreshKey={notesRefreshKey} />
+        ) : (
+          <>
+            {filterScope === '' && (
+              <ImportantNotesStrip
+                refreshKey={notesRefreshKey}
+                onOpenNotesTab={() => setFilterScope('ghi_chu')}
+              />
+            )}
 
-        {!loading && viewMode === 'list' && (
-          <TaskListView filtered={filtered} cardProps={cardProps} />
-        )}
+            {loading && (
+              <div className="flex justify-center py-12">
+                <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+              </div>
+            )}
 
-        {!loading && viewMode === 'kanban' && (
-          <TaskKanbanView
-            filtered={filtered}
-            cardProps={cardProps}
-            dragOverCol={dragOverCol}
-            onDragStart={onDragStart}
-            onDragOver={onDragOver}
-            onDragLeave={() => setDragOverCol(null)}
-            onDrop={onDrop}
-            onDragEnd={() => setDragOverCol(null)}
-            onQuickAdd={() => openCreate()}
-          />
+            {!loading && viewMode === 'list' && (
+              <TaskListView filtered={filtered} cardProps={cardProps} />
+            )}
+
+            {!loading && viewMode === 'kanban' && (
+              <TaskKanbanView
+                filtered={filtered}
+                cardProps={cardProps}
+                dragOverCol={dragOverCol}
+                onDragStart={onDragStart}
+                onDragOver={onDragOver}
+                onDragLeave={() => setDragOverCol(null)}
+                onDrop={onDrop}
+                onDragEnd={() => setDragOverCol(null)}
+                onQuickAdd={openCreate}
+              />
+            )}
+          </>
         )}
       </div>
 

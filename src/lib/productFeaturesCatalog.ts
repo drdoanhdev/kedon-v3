@@ -423,7 +423,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
   {
     id: 'crm',
     title: 'CRM & chăm sóc khách hàng',
-    description: 'Chấm điểm khách, theo dõi liên hệ và ghi chú KH.',
+    description: 'Chấm điểm khách và theo dõi liên hệ.',
     items: [
       {
         id: 'crm-care',
@@ -437,17 +437,6 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         href: '/cham-soc-khach-hang',
         featureKey: 'crm',
       },
-      {
-        id: 'customer-notes',
-        name: 'Ghi chú khách hàng',
-        summary: 'Ghi chú quan trọng và thường theo bệnh nhân.',
-        details: [
-          'Quản lý ghi chú theo mức độ ưu tiên',
-          'Inbox ghi chú toàn chi nhánh (gói CRM)',
-        ],
-        href: '/quan-ly-ghi-chu-khach-hang',
-        featureKey: 'crm',
-      },
     ],
   },
   {
@@ -458,10 +447,11 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
       {
         id: 'unified-tasks',
         name: 'Việc cần làm',
-        summary: 'Hub việc nội bộ và việc gắn khách hàng (hạn, giao việc, kanban).',
+        summary: 'Hub việc nội bộ, việc KH và ghi chú bệnh nhân.',
         details: [
-          'Một inbox: phạm vi Nội bộ hoặc Khách hàng',
+          'Một chỗ: Nội bộ / Khách hàng / Ghi chú BN',
           'Loại việc, mức ưu tiên, người nhận, hạn hoàn thành',
+          'Ghi chú quan trọng hiện ngay trên tab Tất cả',
           'Tạo việc KH từ hồ sơ bệnh nhân / kê đơn',
         ],
         href: '/nhac-viec',
