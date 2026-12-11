@@ -6,7 +6,8 @@ import { useRouter } from 'next/router';
 import { FeatureGate } from '../components/FeatureGate';
 import PageHeader from '../components/PageHeader';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
-import { Plus, Trash2, RefreshCw, CheckCircle2, AlertCircle, Power } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Plus, Trash2, RefreshCw, CheckCircle2, AlertCircle, Power, Send } from 'lucide-react';
 
 interface Channel {
   id: number;
@@ -107,6 +108,8 @@ function Content() {
       setWorkflows(w.data || []);
       setJobs(j.data || []);
       setCounts(j.counts || {});
+    } catch {
+      toast.error('Không tải được dữ liệu nhắn tin');
     } finally {
       setLoading(false);
     }
