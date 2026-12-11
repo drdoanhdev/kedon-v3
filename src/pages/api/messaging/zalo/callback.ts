@@ -16,7 +16,9 @@ function html(message: string, ok = true): string {
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ||
     '';
-  const targetOrigin = JSON.stringify(appOrigin || windowSafeFallback());
+  // JSON.stringify để nhúng an toàn vào JS (kể cả chuỗi rỗng).
+  const targetOriginJs = JSON.stringify(appOrigin);
+  const safeMessage = escapeHtml(message);
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"/>
 <title>Kết nối Zalo OA</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -27,20 +29,70 @@ body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background
 h1{font-size:18px;margin:8px 0 12px;color:${ok ? '#059669' : '#dc2626'}}
 p{color:#4b5563;margin:0 0 16px;font-size:14px;line-height:1.5}
 button{background:#2563eb;color:#fff;border:0;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
+.hint{display:none;margin-top:12px;font-size:13px;color:#6b7280;line-height:1.45}
+.hint.show{display:block}
 </style></head><body>
-<div class="box">
+<div class="box" id="box">
 <div class="icon">${ok ? '✅' : '⚠️'}</div>
 <h1>${ok ? 'Kết nối Zalo OA thành công' : 'Kết nối thất bại'}</h1>
-<p>${message}</p>
-<button onclick="(function(){var o=${targetOrigin};if(window.opener){try{window.opener.postMessage({type:'zalo-oauth',ok:${ok}},o||window.location.origin)}catch(e){}}window.close()})()">Đóng cửa sổ</button>
+<p>${safeMessage}</p>
+<button type="button" id="btn-close">Đóng cửa sổ</button>
+<p class="hint" id="close-hint">Trình duyệt không cho đóng popup tự động sau khi đăng nhập Zalo. Hãy đóng tab/cửa sổ này (Ctrl+W hoặc nút X), rồi quay lại trang Optigo.</p>
 </div>
-<script>setTimeout(function(){try{var o=${targetOrigin};if(window.opener)window.opener.postMessage({type:'zalo-oauth',ok:${ok}},o||window.location.origin)}catch(e){}},300)</script>
+<script>
+(function(){
+  var configuredOrigin = ${targetOriginJs};
+  var ok = ${ok ? 'true' : 'false'};
+
+  function resolveTargetOrigin() {
+    if (configuredOrigin) return configuredOrigin;
+    try {
+      if (window.opener && window.opener.location && window.opener.location.origin) {
+        return window.opener.location.origin;
+      }
+    } catch (e) {}
+    return window.location.origin;
+  }
+
+  function notifyOpener() {
+    if (!window.opener) return;
+    var origin = resolveTargetOrigin();
+    try {
+      window.opener.postMessage({ type: 'zalo-oauth', ok: ok }, origin);
+    } catch (e1) {
+      try { window.opener.postMessage({ type: 'zalo-oauth', ok: ok }, '*'); } catch (e2) {}
+    }
+    try { window.opener.focus(); } catch (e3) {}
+  }
+
+  function tryClose() {
+    notifyOpener();
+    // Một số trình duyệt chặn window.close() sau chuỗi redirect OAuth.
+    window.open('', '_self');
+    window.close();
+    setTimeout(function () {
+      var hint = document.getElementById('close-hint');
+      var btn = document.getElementById('btn-close');
+      if (hint) hint.className = 'hint show';
+      if (btn) btn.textContent = 'Thử đóng lại';
+    }, 250);
+  }
+
+  var btn = document.getElementById('btn-close');
+  if (btn) btn.addEventListener('click', tryClose);
+  setTimeout(notifyOpener, 300);
+})();
+</script>
 </body></html>`;
 }
 
-function windowSafeFallback(): string {
-  // Khi env chưa set — browser sẽ dùng window.location.origin ở runtime
-  return '';
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
