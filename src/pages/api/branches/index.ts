@@ -1,6 +1,7 @@
 // API: Quản lý chi nhánh (branches)
 import { NextApiRequest, NextApiResponse } from 'next';
 import { requireTenant, requireFeature, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
+import { deleteBranchIfEmpty } from '../../../lib/branches/deleteBranch';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   setNoCacheHeaders(res);
@@ -128,45 +129,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json(data);
     }
 
-    // DELETE: Xóa chi nhánh (chỉ nếu không có dữ liệu)
+    // DELETE: Xóa chi nhánh khi không còn BN/đơn/tồn >0; tự dọn phiếu chuyển kho lịch sử
     if (req.method === 'DELETE') {
       const { id } = req.query;
-      if (!id) return res.status(400).json({ error: 'Thiếu id' });
+      const branchId = typeof id === 'string' ? id : Array.isArray(id) ? id[0] : '';
+      if (!branchId) return res.status(400).json({ error: 'Thiếu id' });
 
-      // Kiểm tra chi nhánh chính
-      const { data: branch } = await supabase
-        .from('branches')
-        .select('is_main')
-        .eq('id', id)
-        .eq('tenant_id', tenantId)
-        .single();
-
-      if (branch?.is_main) {
-        return res.status(400).json({ error: 'Không thể xóa chi nhánh chính' });
+      const result = await deleteBranchIfEmpty(supabase, tenantId, branchId);
+      if (!result.ok) {
+        return res.status(result.status).json({ error: result.error });
       }
-
-      // Kiểm tra còn dữ liệu không
-      const checks = ['BenhNhan', 'DonThuoc', 'DonKinh'];
-      for (const table of checks) {
-        const { count } = await supabase
-          .from(table)
-          .select('id', { count: 'exact', head: true })
-          .eq('branch_id', id)
-          .eq('tenant_id', tenantId);
-        if (count && count > 0) {
-          return res.status(400).json({
-            error: `Chi nhánh còn dữ liệu trong ${table}. Hãy chuyển dữ liệu trước khi xóa.`
-          });
-        }
-      }
-
-      const { error } = await supabase
-        .from('branches')
-        .delete()
-        .eq('id', id)
-        .eq('tenant_id', tenantId);
-
-      if (error) throw error;
       return res.status(200).json({ success: true });
     }
 

@@ -204,7 +204,9 @@ export function QuanLyChuoiSection({ embedded = false, initialTab = 'branches' }
       toast.error('Không thể xóa chi nhánh chính');
       return;
     }
-    if (!confirm(`Bạn chắc chắn muốn xóa chi nhánh "${branch.ten_chi_nhanh}"?`)) return;
+    if (!confirm(
+      `Xóa chi nhánh "${branch.ten_chi_nhanh}"?\n\nChỉ xóa được khi không còn bệnh nhân/đơn và tồn kho = 0. Phiếu điều chuyển kho đã xong sẽ bị xóa kèm. Nếu chỉ muốn ẩn, hãy ngưng hoạt động thay vì xóa.`
+    )) return;
     try {
       const res = await fetchWithAuth(`/api/branches?id=${branch.id}`, { method: 'DELETE' });
       if (res.ok) {
