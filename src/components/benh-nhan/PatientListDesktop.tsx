@@ -35,6 +35,7 @@ export interface PatientListDesktopProps {
   onEditPatient: (bn: BenhNhan) => void;
   openPatientNotesManager: (bn: BenhNhan) => void;
   onOpenPrescription: (bn: BenhNhan, type: 'thuoc' | 'kinh') => void;
+  showMedicineActions?: boolean;
   selectedBenhNhanId: number | null;
   activeTab: string;
   onHistoryTabChange: (tab: string) => void;
@@ -73,6 +74,7 @@ export function PatientListDesktop({
   onEditPatient,
   openPatientNotesManager,
   onOpenPrescription,
+  showMedicineActions = true,
   selectedBenhNhanId,
   activeTab,
   onHistoryTabChange,
@@ -293,14 +295,18 @@ export function PatientListDesktop({
                                 <AlertTriangle className="w-3 h-3" />
                               </Button>
                               <div className="flex items-center rounded-md overflow-hidden border border-blue-600 ml-0.5">
-                                <button
-                                  className="h-7 px-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
-                                  onClick={() => onOpenPrescription(bn, 'thuoc')}
-                                  title="Kê đơn thuốc"
-                                >
-                                  Thuốc
-                                </button>
-                                <div className="w-px h-5 bg-blue-400" />
+                                {showMedicineActions && (
+                                  <>
+                                    <button
+                                      className="h-7 px-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                                      onClick={() => onOpenPrescription(bn, 'thuoc')}
+                                      title="Kê đơn thuốc"
+                                    >
+                                      Thuốc
+                                    </button>
+                                    <div className="w-px h-5 bg-blue-400" />
+                                  </>
+                                )}
                                 <button
                                   className="h-7 px-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
                                   onClick={() => onOpenPrescription(bn, 'kinh')}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import ProtectedRoute from '../components/ProtectedRoute';
+import { FeatureGate } from '../components/FeatureGate';
 import PageHeader from '../components/PageHeader';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -187,15 +188,18 @@ export default function DonThuocMauPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <div className="p-4">
-          <div className="text-center">Đang tải...</div>
-        </div>
+        <FeatureGate feature="prescription_medicine">
+          <div className="p-4">
+            <div className="text-center">Đang tải...</div>
+          </div>
+        </FeatureGate>
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
+      <FeatureGate feature="prescription_medicine">
       <div className="p-4 space-y-4">
         <PageHeader
           title="Đơn thuốc mẫu"
@@ -419,6 +423,7 @@ export default function DonThuocMauPage() {
           </CardContent>
         </Card>
       </div>
+      </FeatureGate>
     </ProtectedRoute>
   );
 }

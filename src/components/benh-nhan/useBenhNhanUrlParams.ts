@@ -2,6 +2,7 @@ import { useEffect, useRef, type Dispatch, type SetStateAction, type MutableRefO
 import type { NextRouter } from 'next/router';
 import type { BenhNhan } from '@/lib/patient/types';
 import { buildActivityPatientRef, pushRecentActivity } from '@/lib/recentActivity';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 type FocusField = 'ten' | 'namsinh' | 'dienthoai' | 'diachi';
 
@@ -42,6 +43,9 @@ export function useBenhNhanUrlParams(options: {
     findPatientById,
   } = options;
 
+  const { isModuleEnabled } = useFeatureGate();
+  const defaultHistoryTab = isModuleEnabled('prescription_medicine') ? 'don-thuoc' : 'don-kinh';
+
   const pendingFocusPatientIdRef = useRef<number | null>(null);
   const pendingOpenEditDialogRef = useRef(false);
 
@@ -60,7 +64,7 @@ export function useBenhNhanUrlParams(options: {
       setOpenSwipePatientId(null);
       setSelectedBenhNhanId(null);
       clearRecord();
-      setActiveTab('don-thuoc');
+      setActiveTab(defaultHistoryTab);
     }
 
     if (focusRaw) {
@@ -130,7 +134,7 @@ export function useBenhNhanUrlParams(options: {
     pendingOpenEditDialogRef.current = false;
 
     setSelectedBenhNhanId(focusId);
-    setActiveTab('don-thuoc');
+    setActiveTab(defaultHistoryTab);
     fetchDonThuoc(focusId);
     loadHistoryNotesForTab(focusId);
 

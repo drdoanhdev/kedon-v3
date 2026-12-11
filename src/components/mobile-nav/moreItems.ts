@@ -20,9 +20,14 @@ import {
   Users,
   Warehouse,
 } from 'lucide-react';
+import type { FeatureKey } from '../../lib/featureConfig';
 import type { MoreItem } from './types';
 
-export function getMoreMenuItems(currentRole: string | undefined, userRole: string | undefined): MoreItem[] {
+export function getMoreMenuItems(
+  currentRole: string | undefined,
+  userRole: string | undefined,
+  isModuleEnabled: (feature: FeatureKey) => boolean = () => true
+): MoreItem[] {
   const isOwnerAdmin = currentRole === 'owner' || currentRole === 'admin';
   const items: MoreItem[] = [
     { href: '/', label: 'Trang chủ', icon: Home },
@@ -52,5 +57,9 @@ export function getMoreMenuItems(currentRole: string | undefined, userRole: stri
     { href: '/billing', label: 'Gói dịch vụ', icon: CreditCard },
     { href: '/admin', label: 'Quản trị nền tảng', icon: Shield, visible: userRole === 'superadmin' },
   ];
-  return items.filter((i) => i.visible !== false);
+  return items.filter((i) => {
+    if (i.visible === false) return false;
+    if (i.feature && !isModuleEnabled(i.feature)) return false;
+    return true;
+  });
 }

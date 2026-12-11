@@ -1,6 +1,6 @@
 //src/pages/api/don-thuoc/index.ts L1
 import { NextApiRequest, NextApiResponse } from "next";
-import { requireTenant, checkTrialLimit, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
+import { requireTenant, requireFeature, checkTrialLimit, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
 import { requirePermission, resolveBranchWithPermissions } from '../../../lib/permissions';
 import { withDebtFields, calcDebt } from '../../../lib/debt';
 
@@ -144,6 +144,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Xác thực tenant
   const ctx = await requireTenant(req, res);
   if (!ctx) return;
+  if (!(await requireFeature(ctx, res, 'prescription_medicine'))) return;
   const gate = await resolveBranchWithPermissions(ctx, res);
   if (!gate) return;
   const { tenantId } = ctx;

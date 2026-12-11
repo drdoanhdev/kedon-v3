@@ -22,6 +22,7 @@ import type {
   HenKham,
   PatientNote,
 } from '@/lib/patient/types';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export type FilteredDonThuoc = DonThuoc & {
   chiTietList: ChiTietDonThuoc[];
@@ -113,6 +114,8 @@ export function PatientRecordTabs({
   onSelectFamilyMember,
   showTabBar = true,
 }: PatientRecordTabsProps) {
+  const { isModuleEnabled } = useFeatureGate();
+  const showMedicine = isModuleEnabled('prescription_medicine');
   const patientId = patient.id;
   const notes = (historyNotesByPatient[patientId!] || []).filter((a) => !a.deleted_at);
 
@@ -122,7 +125,9 @@ export function PatientRecordTabs({
     icon: LucideIcon;
     count?: number;
   }> = [
-    { id: 'don-thuoc', label: 'Đơn thuốc', icon: Pill, count: filteredDonThuocs.length },
+    ...(showMedicine
+      ? [{ id: 'don-thuoc' as const, label: 'Đơn thuốc', icon: Pill, count: filteredDonThuocs.length }]
+      : []),
     { id: 'don-kinh', label: 'Đơn kính', icon: Eye, count: donKinhs.length },
     { id: 'lich-hen', label: 'Lịch hẹn', icon: CalendarDays, count: henKhams.length },
     { id: 'gia-dinh', label: 'Gia đình', icon: Users },
@@ -134,7 +139,7 @@ export function PatientRecordTabs({
 
   const content = (
     <div className="max-h-[400px] overflow-y-auto">
-      {activeTab === 'don-thuoc' &&
+      {showMedicine && activeTab === 'don-thuoc' &&
         (filteredDonThuocs.length === 0 ? (
           <EmptyState message="Chưa có đơn thuốc nào." />
         ) : (
@@ -344,24 +349,26 @@ export function PatientRecordTabs({
                   ))
                 )}
               </div>
-              <div>
-                <p className="mb-1.5 text-xs font-semibold text-slate-700">Đơn thuốc toàn chuỗi</p>
-                {(chainHistory.don_thuoc || []).length === 0 ? (
-                  <p className="text-xs text-slate-400">Chưa có đơn thuốc.</p>
-                ) : (
-                  (chainHistory.don_thuoc || []).slice(0, 30).map((d) => (
-                    <div
-                      key={d.id}
-                      className="mb-1.5 flex justify-between rounded-lg border border-slate-200/80 bg-white p-2.5 text-xs"
-                    >
-                      <span>
-                        {d.ngay_kham ? new Date(d.ngay_kham).toLocaleDateString('vi-VN') : '—'}
-                      </span>
-                      <span className="text-slate-600">{d.branch?.ten_chi_nhanh || '—'}</span>
-                    </div>
-                  ))
-                )}
-              </div>
+              {showMedicine && (
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-slate-700">Đơn thuốc toàn chuỗi</p>
+                  {(chainHistory.don_thuoc || []).length === 0 ? (
+                    <p className="text-xs text-slate-400">Chưa có đơn thuốc.</p>
+                  ) : (
+                    (chainHistory.don_thuoc || []).slice(0, 30).map((d) => (
+                      <div
+                        key={d.id}
+                        className="mb-1.5 flex justify-between rounded-lg border border-slate-200/80 bg-white p-2.5 text-xs"
+                      >
+                        <span>
+                          {d.ngay_kham ? new Date(d.ngay_kham).toLocaleDateString('vi-VN') : '—'}
+                        </span>
+                        <span className="text-slate-600">{d.branch?.ten_chi_nhanh || '—'}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

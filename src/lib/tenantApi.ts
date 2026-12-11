@@ -644,6 +644,11 @@ export async function resolveBranchAccess(
 // ===== Feature gate middleware =====
 
 import { planHasFeature, roleHasPermission, getMinPlanForFeature, PLAN_LABELS, FEATURE_LABELS, type FeatureKey, type Permission, type PlanKey } from './featureConfig';
+import {
+  BUSINESS_PROFILE_LABELS,
+  profileHasFeature,
+  resolveBusinessProfile,
+} from './businessProfile';
 
 interface CachedTenantBilling {
   plan: string;
@@ -651,6 +656,7 @@ interface CachedTenantBilling {
   trialStart: string | null;
   trialDays: number | null;
   trialMaxPrescriptions: number | null;
+  settings: Record<string, unknown> | null;
   expiry: number;
 }
 
@@ -665,7 +671,7 @@ async function getTenantBilling(tenantId: string): Promise<CachedTenantBilling |
 
   const { data, error } = await supabaseAdmin
     .from('tenants')
-    .select('plan, plan_expires_at, trial_start, trial_days, trial_max_prescriptions')
+    .select('plan, plan_expires_at, trial_start, trial_days, trial_max_prescriptions, settings')
     .eq('id', tenantId)
     .single();
 
@@ -677,6 +683,7 @@ async function getTenantBilling(tenantId: string): Promise<CachedTenantBilling |
     trialStart: data.trial_start || null,
     trialDays: data.trial_days ?? null,
     trialMaxPrescriptions: data.trial_max_prescriptions ?? null,
+    settings: (data.settings as Record<string, unknown> | null) || null,
     expiry: now + PLAN_CACHE_TTL,
   };
   tenantPlanCache.set(tenantId, row);
@@ -705,6 +712,20 @@ export async function requireFeature(
   const billing = await getTenantBilling(ctx.tenantId);
   const plan = billing?.plan ?? 'trial';
   const planExpiresAt = billing?.planExpiresAt ?? null;
+  const profile = resolveBusinessProfile(billing?.settings ?? null);
+
+  // 1. Module tắt theo loại hình (vd. thuốc với cửa hàng kính)
+  if (!profileHasFeature(profile, feature)) {
+    const featureLabel = FEATURE_LABELS[feature] || feature;
+    const profileLabel = BUSINESS_PROFILE_LABELS[profile];
+    res.status(403).json({
+      message: `Tính năng "${featureLabel}" không dùng với loại hình ${profileLabel}.`,
+      code: 'MODULE_DISABLED',
+      requiredFeature: feature,
+      businessProfile: profile,
+    });
+    return false;
+  }
 
   // 1b. Paid plan hết hạn → không dùng feature trả phí
   if (isPaidPlanExpired(plan, planExpiresAt)) {

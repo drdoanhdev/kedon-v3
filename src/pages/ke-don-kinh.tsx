@@ -17,6 +17,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import Link from 'next/link';
 import { useAuth } from '../contexts/AuthContext';
 import { useFooter } from '../contexts/FooterContext';
+import { useFeatureGate } from '../hooks/useFeatureGate';
 import { isOwnerRole } from '../lib/tenantRoles';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Label } from '../components/ui/label';
@@ -396,6 +397,8 @@ export default function KeDonKinh() {
     void refreshImageTabCount();
   }, [refreshImageTabCount]);
   const { currentRole } = useAuth();
+  const { isModuleEnabled } = useFeatureGate();
+  const showMedicineSwitch = isModuleEnabled('prescription_medicine');
   const { setLai: setFooterLai } = useFooter();
   const isAdmin = isOwnerRole(currentRole);
 
@@ -2019,8 +2022,8 @@ export default function KeDonKinh() {
               patientNotes={patientNotes}
               onEditPatient={() => { if (benhNhan) { setPatientForm({ ...benhNhan }); setOpenEditPatient(true); } }}
               onManageNotes={openNotesManagement}
-              switchPageLink={`/ke-don?bn=${benhnhanid}`}
-              switchPageLabel="Đơn thuốc"
+              switchPageLink={showMedicineSwitch ? `/ke-don?bn=${benhnhanid}` : ''}
+              switchPageLabel={showMedicineSwitch ? 'Đơn thuốc' : ''}
               extraLinks={benhnhanid ? [{ href: `/tien-luong-ksct?bn=${benhnhanid}`, label: 'Tiên lượng' }] : []}
               mobileTab={mobileTab}
               mobileTabLabels={mobileTabLabels}
@@ -2057,8 +2060,8 @@ export default function KeDonKinh() {
               patientNotes={patientNotes}
               onEditPatient={() => { if (benhNhan) { setPatientForm({ ...benhNhan }); setOpenEditPatient(true); } }}
               onManageNotes={openNotesManagement}
-              switchPageLink={`/ke-don?bn=${benhnhanid}`}
-              switchPageLabel="Đơn thuốc"
+              switchPageLink={showMedicineSwitch ? `/ke-don?bn=${benhnhanid}` : ''}
+              switchPageLabel={showMedicineSwitch ? 'Đơn thuốc' : ''}
               extraLinks={benhnhanid ? [{ href: `/tien-luong-ksct?bn=${benhnhanid}`, label: 'Tiên lượng' }] : []}
               familySection={<PatientFamilyDesktopChip benhnhanId={patientIdNumber} />}
               renderBackgroundUploadNotice={renderBackgroundUploadNotice}

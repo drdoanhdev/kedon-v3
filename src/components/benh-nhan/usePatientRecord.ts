@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchChainHistory, fetchPatientNotes, fetchPatientRecordBundle } from '@/lib/patient/api';
 import type {
@@ -12,6 +12,7 @@ import type {
   PatientNote,
 } from '@/lib/patient/types';
 import { pushRecentActivity } from '@/lib/recentActivity';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 type BuildActivityPatient = (bn: BenhNhan | undefined) => {
   id: number;
@@ -27,6 +28,8 @@ export function usePatientRecord(options: {
   buildActivityPatient: BuildActivityPatient;
 }) {
   const { isMultiBranch, findPatientById, buildActivityPatient } = options;
+  const { isModuleEnabled } = useFeatureGate();
+  const defaultHistoryTab = isModuleEnabled('prescription_medicine') ? 'don-thuoc' : 'don-kinh';
 
   const [selectedBenhNhanId, setSelectedBenhNhanId] = useState<number | null>(null);
   const [donThuocs, setDonThuocs] = useState<DonThuoc[]>([]);
@@ -34,11 +37,17 @@ export function usePatientRecord(options: {
   const [chiTietDonThuocs, setChiTietDonThuocs] = useState<Record<number, ChiTietDonThuoc[]>>({});
   const [dienTiens, setDienTiens] = useState<Record<number, DienTien[]>>({});
   const [henKhams, setHenKhams] = useState<HenKham[]>([]);
-  const [activeTab, setActiveTab] = useState<string>('don-thuoc');
+  const [activeTab, setActiveTab] = useState<string>(defaultHistoryTab);
   const [chainHistory, setChainHistory] = useState<ChainHistory | null>(null);
   const [loadingChainHistory, setLoadingChainHistory] = useState(false);
   const [historyNotesByPatient, setHistoryNotesByPatient] = useState<Record<number, PatientNote[]>>({});
   const [loadingHistoryPatientId, setLoadingHistoryPatientId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isModuleEnabled('prescription_medicine') && activeTab === 'don-thuoc') {
+      setActiveTab('don-kinh');
+    }
+  }, [isModuleEnabled, activeTab]);
 
   const clearRecord = useCallback(() => {
     setDonThuocs([]);
@@ -46,8 +55,8 @@ export function usePatientRecord(options: {
     setChiTietDonThuocs({});
     setDienTiens({});
     setHenKhams([]);
-    setActiveTab('don-thuoc');
-  }, []);
+    setActiveTab(defaultHistoryTab);
+  }, [defaultHistoryTab]);
 
   const fetchDonThuoc = useCallback(async (benhnhanid: number): Promise<void> => {
     if (!benhnhanid || isNaN(benhnhanid)) {

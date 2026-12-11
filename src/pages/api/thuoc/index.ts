@@ -1,6 +1,6 @@
 //src/pages/api/thuoc/index.ts L1
 import { NextApiRequest, NextApiResponse } from 'next';
-import { requireTenant, resolveBranchAccess, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
+import { requireTenant, requireFeature, resolveBranchAccess, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
 import { requirePermission } from '../../../lib/permissions';
 import { overlayBranchStockCatalog, splitCatalogAndBranchStock } from '../../../lib/branches/branchStockOverlay';
 
@@ -10,6 +10,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Xác thực tenant
   const ctx = await requireTenant(req, res);
   if (!ctx) return;
+  if (!(await requireFeature(ctx, res, 'drug_catalog'))) return;
   const branchAccess = await resolveBranchAccess(ctx, res, { requireForStaff: true, allowAllForOwner: true });
   if (!branchAccess) return;
   const { tenantId } = ctx;

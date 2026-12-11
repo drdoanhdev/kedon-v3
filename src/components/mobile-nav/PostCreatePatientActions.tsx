@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { BenhNhan } from '@/lib/patient/types';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export type PostCreateAction = 'kinh' | 'thuoc' | 'stay';
 
@@ -25,6 +26,8 @@ export function PostCreatePatientActions({
   onAction,
   onClose,
 }: PostCreatePatientActionsProps) {
+  const { isModuleEnabled } = useFeatureGate();
+  const showMedicine = isModuleEnabled('prescription_medicine');
   const name = patient?.ten?.trim() || 'Khách mới';
 
   return (
@@ -45,14 +48,16 @@ export function PostCreatePatientActions({
             <Glasses className="w-4 h-4" />
             Kê kính
           </Button>
-          <Button
-            type="button"
-            className="h-11 justify-start gap-2 bg-blue-600 hover:bg-blue-700"
-            onClick={() => onAction('thuoc')}
-          >
-            <FileText className="w-4 h-4" />
-            Kê thuốc
-          </Button>
+          {showMedicine && (
+            <Button
+              type="button"
+              className="h-11 justify-start gap-2 bg-blue-600 hover:bg-blue-700"
+              onClick={() => onAction('thuoc')}
+            >
+              <FileText className="w-4 h-4" />
+              Kê thuốc
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"

@@ -1,8 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { useFeatureGate } from '../hooks/useFeatureGate';
-import { FEATURE_LABELS, PLAN_LABELS, type FeatureKey, type Permission } from '../lib/featureConfig';
-import { Lock, ArrowUpCircle } from 'lucide-react';
+import { FEATURE_LABELS, type FeatureKey, type Permission } from '../lib/featureConfig';
+import { BUSINESS_PROFILE_LABELS } from '../lib/businessProfile';
+import { Lock, ArrowUpCircle, EyeOff } from 'lucide-react';
 
 interface FeatureGateProps {
   /** Feature key cần kiểm tra (theo plan) */
@@ -17,26 +18,23 @@ interface FeatureGateProps {
 }
 
 /**
- * Component gate — ẩn/hiện nội dung dựa trên plan + role
- * 
+ * Component gate — ẩn/hiện nội dung dựa trên loại hình + plan + role
+ *
  * @example
  * <FeatureGate feature="inventory_lens">
  *   <QuanLyKhoContent />
  * </FeatureGate>
- * 
- * @example
- * <FeatureGate feature="advanced_reports" permission="view_reports">
- *   <BaoCaoNangCao />
- * </FeatureGate>
  */
 export function FeatureGate({ feature, permission, fallback, preview, children }: FeatureGateProps) {
-  const { canAccessFeature, hasPermission, getUpgradePlan } = useFeatureGate();
+  const { isModuleEnabled, canAccessByPlan, hasPermission, getUpgradePlan, businessProfile } =
+    useFeatureGate();
 
-  const featureAllowed = canAccessFeature(feature);
+  const moduleAllowed = isModuleEnabled(feature);
+  const planAllowed = canAccessByPlan(feature);
   const permissionAllowed = permission ? hasPermission(permission) : true;
 
   // Đủ quyền → render children
-  if (featureAllowed && permissionAllowed) {
+  if (moduleAllowed && planAllowed && permissionAllowed) {
     return <>{children}</>;
   }
 
@@ -45,8 +43,18 @@ export function FeatureGate({ feature, permission, fallback, preview, children }
     return <>{fallback}</>;
   }
 
+  // Module tắt theo loại hình → không hiện upsell billing
+  if (!moduleAllowed) {
+    return (
+      <ModuleDisabledBanner
+        featureLabel={FEATURE_LABELS[feature] || feature}
+        profileLabel={BUSINESS_PROFILE_LABELS[businessProfile]}
+      />
+    );
+  }
+
   // Không có quyền plan → hiện upgrade banner
-  if (!featureAllowed) {
+  if (!planAllowed) {
     const upgrade = getUpgradePlan(feature);
     const featureLabel = FEATURE_LABELS[feature] || feature;
 
@@ -77,6 +85,36 @@ export function FeatureGate({ feature, permission, fallback, preview, children }
         Tài khoản của bạn không có quyền sử dụng tính năng này.
         Vui lòng liên hệ chủ cửa hàng để được cấp quyền.
       </p>
+    </div>
+  );
+}
+
+function ModuleDisabledBanner({
+  featureLabel,
+  profileLabel,
+}: {
+  featureLabel: string;
+  profileLabel: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 px-4">
+      <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4">
+        <EyeOff className="w-8 h-8 text-slate-500" />
+      </div>
+      <h3 className="text-lg font-semibold text-gray-800 mb-2">
+        Không dùng với {profileLabel.toLowerCase()}
+      </h3>
+      <p className="text-gray-500 text-center max-w-md mb-6">
+        Tính năng <strong>{featureLabel}</strong> đã tắt theo loại hình{' '}
+        <strong>{profileLabel}</strong>. Bạn có thể bật lại trong Cài đặt phòng khám
+        (đổi sang Phòng khám mắt). Dữ liệu cũ không bị xóa.
+      </p>
+      <Link
+        href="/quan-ly-phong-kham"
+        className="inline-flex items-center gap-2 px-6 py-2.5 bg-slate-800 text-white rounded-lg font-medium hover:bg-slate-900 transition-colors shadow-sm"
+      >
+        Mở cài đặt
+      </Link>
     </div>
   );
 }

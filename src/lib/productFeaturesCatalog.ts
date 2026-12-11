@@ -49,13 +49,25 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
       {
         id: 'login-register',
         name: 'Đăng nhập & đăng ký',
-        summary: 'Xác thực tài khoản và tạo phòng khám mới.',
+        summary: 'Xác thực tài khoản và tạo phòng khám / cửa hàng kính mới.',
         details: [
           'Đăng nhập qua Supabase Auth',
-          'Đăng ký tenant + tài khoản chủ phòng khám',
+          'Đăng ký tenant + chọn loại hình (cửa hàng kính hoặc phòng khám mắt)',
           'Quên / đặt lại mật khẩu',
         ],
         href: '/login',
+      },
+      {
+        id: 'business-profile',
+        name: 'Loại hình kinh doanh',
+        summary: 'Ẩn module không dùng theo cửa hàng kính hoặc phòng khám mắt.',
+        details: [
+          'Cửa hàng kính: ẩn đơn thuốc, kho thuốc trên menu và hồ sơ',
+          'Phòng khám mắt: dùng cả kính và thuốc như hiện tại',
+          'Đổi được trong Cài đặt phòng khám — dữ liệu cũ không bị xóa',
+          'Tenant cũ chưa chọn mặc định là phòng khám mắt (giữ menu thuốc)',
+        ],
+        href: '/quan-ly-phong-kham',
       },
       {
         id: 'account-settings',

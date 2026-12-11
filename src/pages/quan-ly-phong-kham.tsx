@@ -18,6 +18,11 @@ import { QuanLyVaiTroSection } from './quan-ly-vai-tro';
 import { CauHinhInSection } from './cau-hinh-in';
 import { CaiDatNhanTinSection } from './cai-dat-nhan-tin';
 import LoginSecurityCard from '../components/LoginSecurityCard';
+import {
+  BUSINESS_PROFILE_LABELS,
+  resolveBusinessProfile,
+  type BusinessProfile,
+} from '../lib/businessProfile';
 
 const ROLE_LABELS: Record<string, string> = {
   owner: 'Chủ phòng khám',
@@ -44,7 +49,7 @@ interface TenantInfo {
 
 export default function QuanLyPhongKham() {
   const router = useRouter();
-  const { currentTenant, currentRole, user, currentTenantId, tenancyLoading } = useAuth();
+  const { currentTenant, currentRole, user, currentTenantId, tenancyLoading, refreshTenancy } = useAuth();
   const [tenantInfo, setTenantInfo] = useState<TenantInfo | null>(null);
   const [planInfo, setPlanInfo] = useState<any>(null);
 
@@ -54,6 +59,8 @@ export default function QuanLyPhongKham() {
   const [tenantCode, setTenantCode] = useState('');
   const [tenantPhone, setTenantPhone] = useState('');
   const [tenantAddress, setTenantAddress] = useState('');
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfile>('eye_clinic');
+  const [profileSaving, setProfileSaving] = useState(false);
   const [activeSection, setActiveSection] = useState<'info' | 'members' | 'plan' | 'branches' | 'chain' | 'roles' | 'print' | 'messaging' | 'tax'>('info');
 
   // VAT config state
@@ -116,9 +123,45 @@ export default function QuanLyPhongKham() {
         if (settings?.vat) {
           setVatConfig(prev => ({ ...prev, ...settings.vat }));
         }
+        setBusinessProfile(resolveBusinessProfile(settings));
       } catch {}
     })();
   }, [currentTenantId]);
+
+  const handleSaveBusinessProfile = async (next: BusinessProfile) => {
+    if (!tenantInfo) return;
+    setProfileSaving(true);
+    try {
+      const newSettings = { ...(tenantInfo.settings || {}), businessProfile: next };
+      const res = await fetchWithAuth('/api/tenants', {
+        method: 'PUT',
+        body: JSON.stringify({
+          id: tenantInfo.id,
+          name: tenantName,
+          code: tenantCode,
+          phone: tenantPhone,
+          address: tenantAddress,
+          settings: newSettings,
+        }),
+      });
+      if (res.ok) {
+        setBusinessProfile(next);
+        setTenantInfo((prev) => (prev ? { ...prev, settings: newSettings } : prev));
+        await refreshTenancy();
+        toast.success(
+          next === 'optical_shop'
+            ? 'Đã chuyển sang Cửa hàng kính — ẩn đơn/kho thuốc (dữ liệu cũ được giữ).'
+            : 'Đã chuyển sang Phòng khám mắt — hiện lại module thuốc.'
+        );
+      } else {
+        const d = await res.json();
+        toast.error(d.message || 'Lỗi lưu loại hình');
+      }
+    } catch {
+      toast.error('Lỗi kết nối');
+    }
+    setProfileSaving(false);
+  };
 
   const handleUpdateTenant = async () => {
     if (!tenantInfo) return;
@@ -242,6 +285,46 @@ export default function QuanLyPhongKham() {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-5 py-3 border-b bg-gray-50 flex items-center gap-2">
+          <span className="text-base">👓</span>
+          <h3 className="text-sm font-semibold text-gray-800">Loại hình kinh doanh</h3>
+        </div>
+        <div className="p-5 space-y-3">
+          <p className="text-xs text-gray-500">
+            Cửa hàng kính sẽ ẩn đơn thuốc và kho thuốc trên menu. Đổi lại Phòng khám mắt để hiện
+            lại — dữ liệu cũ không bị xóa.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {(['optical_shop', 'eye_clinic'] as BusinessProfile[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                disabled={profileSaving || businessProfile === key}
+                onClick={() => handleSaveBusinessProfile(key)}
+                className={`text-left rounded-xl border px-3 py-2.5 text-sm transition disabled:opacity-60 ${
+                  businessProfile === key
+                    ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+                    : 'border-gray-200 hover:border-blue-300'
+                }`}
+              >
+                <span className="font-semibold text-gray-900 block">
+                  {BUSINESS_PROFILE_LABELS[key]}
+                </span>
+                <span className="text-xs text-gray-500">
+                  {key === 'optical_shop'
+                    ? 'Tập trung kính — ẩn module thuốc'
+                    : 'Kính + kê đơn thuốc'}
+                </span>
+              </button>
+            ))}
+          </div>
+          {profileSaving && (
+            <p className="text-xs text-blue-600">Đang lưu loại hình…</p>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -86,12 +86,14 @@ export default function Header() {
   const notifRef = useRef<HTMLDivElement>(null);
   const taskRef = useRef<HTMLDivElement>(null);
   const { counts } = useNotificationPolling();
-  const { canAccessFeature } = useFeatureGate();
+  const { canAccessFeature, isModuleEnabled } = useFeatureGate();
   const isOwner = currentRole === 'owner';
   const bellBadge = counts.thongBao + counts.tinNhanPlatform;
 
-  // Main navigation items (always visible in nav bar)
-  const mainMenuItems: { href: string; label: string; icon: any; feature?: FeatureKey }[] = [
+  type NavMenuItem = { href: string; label: string; icon: typeof Home; feature?: FeatureKey };
+
+  // Main navigation items — module tắt theo loại hình thì ẩn hẳn (không grey-lock)
+  const allMainMenuItems: NavMenuItem[] = [
     { href: '/', label: 'Trang chủ', icon: Home },
     { href: '/benh-nhan', label: 'Bệnh nhân', icon: Users, feature: 'patient_management' },
     { href: '/don-thuoc', label: 'Đơn thuốc', icon: FileText, feature: 'prescription_medicine' },
@@ -101,9 +103,12 @@ export default function Header() {
     { href: '/quan-ly-kho-thuoc', label: 'Kho thuốc', icon: Pill, feature: 'drug_catalog' },
     { href: '/lich-hen', label: 'Lịch hẹn', icon: CalendarDays, feature: 'appointments' },
   ];
+  const mainMenuItems = allMainMenuItems.filter(
+    (item) => !item.feature || isModuleEnabled(item.feature)
+  );
 
   // Items inside avatar dropdown
-  const avatarMenuItems: { href: string; label: string; icon: any; feature?: FeatureKey }[] = [
+  const allAvatarMenuItems: NavMenuItem[] = [
     { href: '/danh-muc', label: 'Danh mục', icon: List, feature: 'categories' },
     { href: '/bao-cao', label: 'Báo cáo', icon: BarChart, feature: 'basic_reports' },
     { href: '/bao-cao-super', label: 'Báo cáo Pro', icon: BarChart, feature: 'advanced_reports' },
@@ -116,6 +121,9 @@ export default function Header() {
     { href: '/bao-cao-chuoi', label: 'Báo cáo chuỗi', icon: BarChart3, feature: 'chain_reports' },
     { href: '/tra-cuu-khach-hang', label: 'Tra cứu KH', icon: Search, feature: 'multi_branch' },
   ];
+  const avatarMenuItems = allAvatarMenuItems.filter(
+    (item) => !item.feature || isModuleEnabled(item.feature)
+  );
 
   const isActivePage = (href: string) => router.pathname === href;
 

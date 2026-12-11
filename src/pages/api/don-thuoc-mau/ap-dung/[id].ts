@@ -1,11 +1,12 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { requireTenant, supabaseAdmin, setNoCacheHeaders } from '../../../../lib/tenantApi';
+import { requireTenant, requireFeature, supabaseAdmin, setNoCacheHeaders } from '../../../../lib/tenantApi';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   setNoCacheHeaders(res);
 
   const tenant = await requireTenant(req, res);
   if (!tenant) return;
+  if (!(await requireFeature(tenant, res, 'prescription_medicine'))) return;
   const { tenantId } = tenant;
   const supabase = supabaseAdmin;
 

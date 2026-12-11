@@ -20,7 +20,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SimplePagination } from '@/components/ui/pagination';
-import { SWIPE_ACTION_WIDTH_PX } from '@/lib/patient/constants';
 import { MOBILE_HEADER_BG } from '@/lib/pageMeta';
 import type {
   BenhNhan,
@@ -42,6 +41,8 @@ export interface PatientListMobileProps {
   openSwipePatientId: number | null;
   draggingPatientId: number | null;
   dragOffsetPx: number;
+  swipeActionWidthPx: number;
+  showMedicineActions: boolean;
   onCloseSwipe: () => void;
   onSwipeStart: (patientId: number, e: React.TouchEvent<HTMLDivElement>) => void;
   onSwipeMove: (patientId: number, e: React.TouchEvent<HTMLDivElement>) => void;
@@ -81,6 +82,8 @@ export function PatientListMobile({
   openSwipePatientId,
   draggingPatientId,
   dragOffsetPx,
+  swipeActionWidthPx,
+  showMedicineActions,
   onCloseSwipe,
   onSwipeStart,
   onSwipeMove,
@@ -166,15 +169,17 @@ export function PatientListMobile({
                   const ngaySinhText = typeof bn.namsinh === 'number' ? `${bn.namsinh}` : (bn.namsinh || '--');
                   const cardTranslateX = isDraggingThisCard
                     ? dragOffsetPx
-                    : (isSwipeOpen ? -SWIPE_ACTION_WIDTH_PX : 0);
+                    : (isSwipeOpen ? -swipeActionWidthPx : 0);
                   
                   return (
                   <div key={bn.id} className="space-y-2">
                     {/* Vuốt ngang để lộ action panel giống FAB list */}
                     <div className={`relative bg-white overflow-hidden border-x border-b border-gray-200 ${index === 0 ? 'border-t' : ''}`}>
                       <div
-                        className="absolute inset-y-0 right-0 grid grid-cols-3 overflow-hidden rounded-l-lg"
-                        style={{ width: SWIPE_ACTION_WIDTH_PX }}
+                        className={`absolute inset-y-0 right-0 grid overflow-hidden rounded-l-lg ${
+                          showMedicineActions ? 'grid-cols-3' : 'grid-cols-2'
+                        }`}
+                        style={{ width: swipeActionWidthPx }}
                       >
                         <button
                           type="button"
@@ -187,14 +192,16 @@ export function PatientListMobile({
                           <Pencil className="w-3.5 h-3.5" />
                           Sửa
                         </button>
-                        <button
-                          type="button"
-                          className="h-full bg-blue-600 text-white text-[11px] font-semibold leading-tight active:bg-blue-700 flex flex-col items-center justify-center gap-1 px-1"
-                          onClick={() => onOpenPrescription(bn, 'thuoc')}
-                        >
-                          <Pill className="w-3.5 h-3.5" />
-                          Đơn thuốc
-                        </button>
+                        {showMedicineActions && (
+                          <button
+                            type="button"
+                            className="h-full bg-blue-600 text-white text-[11px] font-semibold leading-tight active:bg-blue-700 flex flex-col items-center justify-center gap-1 px-1"
+                            onClick={() => onOpenPrescription(bn, 'thuoc')}
+                          >
+                            <Pill className="w-3.5 h-3.5" />
+                            Đơn thuốc
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="h-full bg-emerald-600 text-white text-[11px] font-semibold leading-tight active:bg-emerald-700 flex flex-col items-center justify-center gap-1 px-1"

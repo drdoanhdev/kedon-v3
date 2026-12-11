@@ -10,6 +10,7 @@ import {
 import { digitsOnly } from '../../lib/phone';
 import type { PatientResult } from '../../lib/patientSearch';
 import type { PatientMenuAction } from './types';
+import { useFeatureGate } from '../../hooks/useFeatureGate';
 
 function PatientFabActionBtn({
   label,
@@ -71,6 +72,8 @@ export const PatientRow = memo(function PatientRow({
   activityRelativeTime,
   staffLabel,
 }: PatientRowProps) {
+  const { isModuleEnabled } = useFeatureGate();
+  const showMedicine = isModuleEnabled('prescription_medicine');
   const phoneDigits = digitsOnly(p.dienthoai);
   const canContact = phoneDigits.length >= 8;
 
@@ -128,19 +131,25 @@ export const PatientRow = memo(function PatientRow({
       </button>
 
       {isMenuOpen && (
-        <div className="px-3 pb-3 grid grid-cols-5 gap-1 border-t border-gray-50 pt-2">
+        <div
+          className={`px-3 pb-3 grid gap-1 border-t border-gray-50 pt-2 ${
+            showMedicine ? 'grid-cols-5' : 'grid-cols-4'
+          }`}
+        >
           <PatientFabActionBtn
             label="Kê kính"
             icon={Glasses}
             tone="emerald"
             onClick={() => onMenuAction(p, 'kinh')}
           />
-          <PatientFabActionBtn
-            label="Kê thuốc"
-            icon={FileText}
-            tone="blue"
-            onClick={() => onMenuAction(p, 'thuoc')}
-          />
+          {showMedicine && (
+            <PatientFabActionBtn
+              label="Kê thuốc"
+              icon={FileText}
+              tone="blue"
+              onClick={() => onMenuAction(p, 'thuoc')}
+            />
+          )}
           <PatientFabActionBtn
             label="Sửa"
             icon={Pencil}

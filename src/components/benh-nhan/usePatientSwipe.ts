@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SWIPE_ACTION_WIDTH_PX } from '@/lib/patient/constants';
 
-export function usePatientSwipe() {
+export function usePatientSwipe(actionWidthPx: number = SWIPE_ACTION_WIDTH_PX) {
   const [openSwipePatientId, setOpenSwipePatientId] = useState<number | null>(null);
   const [draggingPatientId, setDraggingPatientId] = useState<number | null>(null);
   const [dragOffsetPx, setDragOffsetPx] = useState<number>(0);
@@ -11,6 +11,8 @@ export function usePatientSwipe() {
   const swipeBaseOffsetRef = useRef<number>(0);
   const swipeRafRef = useRef<number | null>(null);
   const pendingDragOffsetRef = useRef<number>(0);
+  const widthRef = useRef(actionWidthPx);
+  widthRef.current = actionWidthPx;
 
   const scheduleDragOffset = useCallback((offsetPx: number) => {
     pendingDragOffsetRef.current = offsetPx;
@@ -27,10 +29,11 @@ export function usePatientSwipe() {
       setOpenSwipePatientId(null);
     }
 
+    const width = widthRef.current;
     swipingPatientIdRef.current = patientId;
     touchStartXRef.current = e.touches[0]?.clientX ?? 0;
     touchCurrentXRef.current = touchStartXRef.current;
-    swipeBaseOffsetRef.current = openSwipePatientId === patientId ? -SWIPE_ACTION_WIDTH_PX : 0;
+    swipeBaseOffsetRef.current = openSwipePatientId === patientId ? -width : 0;
     setDraggingPatientId(patientId);
     setDragOffsetPx(swipeBaseOffsetRef.current);
   }, [openSwipePatientId]);
@@ -40,19 +43,21 @@ export function usePatientSwipe() {
 
     touchCurrentXRef.current = e.touches[0]?.clientX ?? touchStartXRef.current;
 
+    const width = widthRef.current;
     const deltaX = touchCurrentXRef.current - touchStartXRef.current;
     const rawOffset = swipeBaseOffsetRef.current + deltaX;
-    const clampedOffset = Math.max(-SWIPE_ACTION_WIDTH_PX, Math.min(0, rawOffset));
+    const clampedOffset = Math.max(-width, Math.min(0, rawOffset));
     scheduleDragOffset(clampedOffset);
   }, [scheduleDragOffset]);
 
   const handleSwipeEnd = useCallback((patientId: number) => {
     if (swipingPatientIdRef.current !== patientId) return;
 
+    const width = widthRef.current;
     const deltaX = touchCurrentXRef.current - touchStartXRef.current;
     const rawOffset = swipeBaseOffsetRef.current + deltaX;
-    const clampedOffset = Math.max(-SWIPE_ACTION_WIDTH_PX, Math.min(0, rawOffset));
-    const shouldOpen = clampedOffset <= -SWIPE_ACTION_WIDTH_PX * 0.35;
+    const clampedOffset = Math.max(-width, Math.min(0, rawOffset));
+    const shouldOpen = clampedOffset <= -width * 0.35;
 
     if (shouldOpen) {
       setOpenSwipePatientId(patientId);
@@ -86,6 +91,6 @@ export function usePatientSwipe() {
     handleSwipeStart,
     handleSwipeMove,
     handleSwipeEnd,
-    swipeActionWidthPx: SWIPE_ACTION_WIDTH_PX,
+    swipeActionWidthPx: actionWidthPx,
   };
 }

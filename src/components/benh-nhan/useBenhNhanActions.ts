@@ -8,6 +8,7 @@ import { submitPatientForm } from '@/lib/patient/submitPatientForm';
 import { parsePatientSeed } from '@/lib/patientSeed';
 import { pushRecentActivity } from '@/lib/recentActivity';
 import type { BenhNhan } from '@/lib/patient/types';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 type ActivityPatient = {
   id: number;
@@ -44,6 +45,9 @@ export function useBenhNhanActions(options: {
   setOpenSwipePatientId: Dispatch<SetStateAction<number | null>>;
   initialAddFocusRef: MutableRefObject<'ten' | 'namsinh' | 'dienthoai' | 'diachi' | null>;
 }) {
+  const { isModuleEnabled } = useFeatureGate();
+  const defaultHistoryTab = isModuleEnabled('prescription_medicine') ? 'don-thuoc' : 'don-kinh';
+
   const {
     router,
     confirm,
@@ -83,7 +87,7 @@ export function useBenhNhanActions(options: {
         clearRecord();
       } else {
         setSelectedBenhNhanId(benhnhanid);
-        setActiveTab('don-thuoc');
+        setActiveTab(defaultHistoryTab);
         void fetchDonThuoc(benhnhanid);
         void loadHistoryNotesForTab(benhnhanid);
         const patient = buildActivityPatient(findPatientById(benhnhanid));
@@ -101,6 +105,7 @@ export function useBenhNhanActions(options: {
       setSelectedBenhNhanId,
       clearRecord,
       setActiveTab,
+      defaultHistoryTab,
       fetchDonThuoc,
       loadHistoryNotesForTab,
       buildActivityPatient,

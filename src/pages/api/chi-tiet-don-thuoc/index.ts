@@ -1,6 +1,6 @@
 //src/pages/api/chi-tet-don-thuoc/index.ts L1
 import { NextApiRequest, NextApiResponse } from "next";
-import { requireTenant, supabaseAdmin, setNoCacheHeaders } from '../../../lib/tenantApi';
+import { requireTenant, requireFeature, supabaseAdmin, setNoCacheHeaders } from '../../../lib/tenantApi';
 
 let supportsPriceSnapshotColumnsCache: boolean | null = null;
 
@@ -32,6 +32,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const tenant = await requireTenant(req, res);
   if (!tenant) return;
+  if (!(await requireFeature(tenant, res, 'prescription_medicine'))) return;
   const { tenantId } = tenant;
   const supabase = supabaseAdmin;
 

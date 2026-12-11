@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import ProtectedRoute from '../components/ProtectedRoute';
+import { FeatureGate } from '../components/FeatureGate';
 import { useAuth } from '../contexts/AuthContext';
 import { useFooter } from '../contexts/FooterContext';
 import { searchByStartsWith } from '@/lib/utils';
@@ -1494,6 +1495,7 @@ export default function KeDon() {
 
   return (
     <ProtectedRoute>
+    <FeatureGate feature="prescription_medicine">
     <PatientFamilyProvider
       benhnhanId={patientIdNumber}
       patientName={benhNhan?.ten ?? ''}
@@ -3086,6 +3088,7 @@ export default function KeDon() {
         </DialogContent>
       </Dialog>
     </PatientFamilyProvider>
+    </FeatureGate>
     </ProtectedRoute>
   );
 }

@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { RATE_LIMITS } from '../../../lib/apiLimits';
 import { enforceRateLimit, getRateLimitIp } from '../../../lib/rateLimit';
 import { verifyTurnstileToken } from '../../../lib/turnstile';
+import { isValidBusinessProfile, type BusinessProfile } from '../../../lib/businessProfile';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -26,7 +27,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: turnstile.error || 'Xác minh bảo mật thất bại' });
   }
 
-  const { clinicName, fullName, email, password, phone } = req.body;
+  const { clinicName, fullName, email, password, phone, businessProfile: rawProfile } = req.body;
+  const businessProfile: BusinessProfile = isValidBusinessProfile(rawProfile)
+    ? rawProfile
+    : 'optical_shop';
 
   // Validation
   if (!clinicName || !email || !password || !fullName) {
@@ -74,6 +78,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         trial_start: new Date().toISOString(),
         trial_days: 90,
         trial_max_prescriptions: 1000,
+        settings: { businessProfile },
       })
       .select('id')
       .single();

@@ -20,11 +20,18 @@ import { usePatientSwipe } from '@/components/benh-nhan/usePatientSwipe';
 import { useBenhNhanUrlParams } from '@/components/benh-nhan/useBenhNhanUrlParams';
 import { useBenhNhanActions } from '@/components/benh-nhan/useBenhNhanActions';
 import { MOBILE_HEADER_BG } from '@/lib/pageMeta';
+import { SWIPE_ACTION_WIDTH_PX } from '@/lib/patient/constants';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export default function BenhNhanPage() {
   const router = useRouter();
   const { confirm } = useConfirm();
   const { isMultiBranch } = useBranch();
+  const { isModuleEnabled } = useFeatureGate();
+  const showMedicine = isModuleEnabled('prescription_medicine');
+  const swipeActionWidthPx = showMedicine
+    ? SWIPE_ACTION_WIDTH_PX
+    : Math.round((SWIPE_ACTION_WIDTH_PX * 2) / 3);
 
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -71,7 +78,7 @@ export default function BenhNhanPage() {
     confirm,
     onNotesChanged: (id) => { void record.loadHistoryNotesForTab(id); },
   });
-  const swipe = usePatientSwipe();
+  const swipe = usePatientSwipe(swipeActionWidthPx);
   const merge = usePatientMerge({
     openFormDialog: open,
     currentPage,
@@ -216,6 +223,8 @@ export default function BenhNhanPage() {
           openSwipePatientId={swipe.openSwipePatientId}
           draggingPatientId={swipe.draggingPatientId}
           dragOffsetPx={swipe.dragOffsetPx}
+          swipeActionWidthPx={swipeActionWidthPx}
+          showMedicineActions={showMedicine}
           onCloseSwipe={() => swipe.setOpenSwipePatientId(null)}
           onSwipeStart={swipe.handleSwipeStart}
           onSwipeMove={swipe.handleSwipeMove}
@@ -223,6 +232,7 @@ export default function BenhNhanPage() {
         />
         <PatientListDesktop
           {...listShared}
+          showMedicineActions={showMedicine}
           onSort={handleSort}
           renderSortIndicator={renderSortIndicator}
           sortConfig={sortConfig}

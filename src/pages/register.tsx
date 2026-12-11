@@ -3,6 +3,10 @@ import { useRouter } from 'next/router'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { TurnstileWidget } from '../components/TurnstileWidget'
+import {
+  BUSINESS_PROFILE_LABELS,
+  type BusinessProfile,
+} from '../lib/businessProfile'
 
 export default function Register() {
   const [clinicName, setClinicName] = useState('')
@@ -11,6 +15,7 @@ export default function Register() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [phone, setPhone] = useState('')
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfile>('optical_shop')
   const [loading, setLoading] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const router = useRouter()
@@ -47,6 +52,7 @@ export default function Register() {
           email,
           password,
           phone,
+          businessProfile,
           turnstileToken,
         }),
       })
@@ -89,10 +95,10 @@ export default function Register() {
             <div className="text-sm text-blue-800">
               <p className="font-semibold mb-1">Gói dùng thử bao gồm:</p>
               <ul className="space-y-1">
-                <li>✓ Quản lý bệnh nhân không giới hạn</li>
-                <li>✓ Kê đơn thuốc & đơn kính</li>
+                <li>✓ Quản lý bệnh nhân / khách hàng</li>
+                <li>✓ Kê đơn kính (và thuốc nếu là phòng khám)</li>
                 <li>✓ Báo cáo doanh thu</li>
-                <li>✓ Quản lý nhân viên</li>
+                <li>✓ Kho tròng & gọng</li>
               </ul>
             </div>
           </div>
@@ -100,6 +106,44 @@ export default function Register() {
 
         {/* Form */}
         <form onSubmit={handleRegister} className="bg-white shadow-xl rounded-2xl p-8 space-y-5">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Loại hình kinh doanh <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(['optical_shop', 'eye_clinic'] as BusinessProfile[]).map((key) => (
+                <label
+                  key={key}
+                  className={`flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
+                    businessProfile === key
+                      ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+                      : 'border-gray-200 hover:border-blue-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="businessProfile"
+                    value={key}
+                    checked={businessProfile === key}
+                    onChange={() => setBusinessProfile(key)}
+                    className="mt-0.5"
+                    disabled={loading}
+                  />
+                  <span>
+                    <span className="font-semibold text-gray-900 block">
+                      {BUSINESS_PROFILE_LABELS[key]}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {key === 'optical_shop'
+                        ? 'Ẩn đơn thuốc & kho thuốc — tập trung kính'
+                        : 'Kính + kê đơn thuốc như phòng khám mắt'}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Tên phòng khám / phòng kính <span className="text-red-500">*</span>

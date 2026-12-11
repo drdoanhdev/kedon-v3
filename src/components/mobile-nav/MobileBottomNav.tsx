@@ -56,7 +56,7 @@ export default function MobileBottomNav() {
     userRole,
   } = useAuth();
   const { branches, currentBranchId, currentBranch, switchBranch, isMultiBranch } = useBranch();
-  const { canAccessFeature } = useFeatureGate();
+  const { canAccessFeature, isModuleEnabled } = useFeatureGate();
   const { pageTabs } = usePageTabsContext();
   const { counts } = useNotificationPolling();
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -113,8 +113,8 @@ export default function MobileBottomNav() {
   const canLoadMoreSearchResults = searchResults.length > searchVisibleCount;
 
   const moreItems = useMemo(
-    () => getMoreMenuItems(currentRole, userRole),
-    [currentRole, userRole]
+    () => getMoreMenuItems(currentRole ?? undefined, userRole ?? undefined, isModuleEnabled),
+    [currentRole, userRole, isModuleEnabled]
   );
 
   const clearFabHoldTimer = useCallback(() => {

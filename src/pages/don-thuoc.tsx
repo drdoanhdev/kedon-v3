@@ -13,6 +13,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import ProtectedRoute from '../components/ProtectedRoute';
+import { FeatureGate } from '../components/FeatureGate';
 import { useBranch } from '../contexts/BranchContext';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -633,6 +634,7 @@ export default function DonThuocPage() {
 
   return (
     <ProtectedRoute>
+      <FeatureGate feature="prescription_medicine">
       <div className="space-y-4 px-4 pb-4 pt-0 md:pt-4 lg:p-6">
 
   <div className="w-full mx-auto">
@@ -1041,6 +1043,7 @@ export default function DonThuocPage() {
           </div>
         </div>
       )}
+      </FeatureGate>
     </ProtectedRoute>
   );
 }

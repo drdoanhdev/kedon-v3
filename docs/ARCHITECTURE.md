@@ -190,6 +190,62 @@ flowchart LR
 
 ---
 
+## 7. Quyết định: đa chi nhánh vs phòng khám độc lập
+
+Quyết định sản phẩm (2026-03). Không đập mô hình `tenant` + `branches` hiện tại; không thêm xuất/nhập hàng bằng id phòng khám trần.
+
+### Hai mô hình
+
+| | Hiện tại (chuỗi trong 1 tenant) | PK độc lập (mỗi cửa = 1 tenant) |
+|--|--------------------------------|----------------------------------|
+| Biên dữ liệu | `tenant_id` + `branch_id` | Chỉ `tenant_id` |
+| Catalog | Dùng chung (`branch_id` null), tồn theo cửa (`branchStockOverlay`) | Mỗi tenant một danh mục |
+| Chuyển kho | `branch_transfers` nội bộ, cùng `item_id` | Liên kết đối tác / id — khớp mã hàng thủ công |
+| Bệnh nhân | Tra cứu xuyên CN (`/api/branches/patients`) | Hồ sơ tách theo tenant |
+| Báo cáo | `/bao-cao-chuoi`, tồn chuỗi | Phải vào từng tài khoản hoặc dựng lại “nhóm chủ” |
+| Gói | `multi_branch` (enterprise) | Mặc định mọi gói |
+
+```mermaid
+flowchart TB
+  subgraph hienTai [Hien tai: mot to chuc]
+    Tenant[Tenant chuoi]
+    Tenant --> CN1[Chi nhanh 1]
+    Tenant --> CN2[Chi nhanh 2]
+    Catalog[Catalog dung chung]
+    Tenant --> Catalog
+    CN1 --> Ton1[Ton rieng]
+    CN2 --> Ton2[Ton rieng]
+    CN1 -->|chuyen kho cung tenant| CN2
+  end
+
+  subgraph yTuong [Khong chon: moi cua la mot tenant + id]
+    T1[Phong kham A]
+    T2[Phong kham B]
+    T1 -->|biet id cua B| T2
+  end
+```
+
+### Cách chọn
+
+- **Phòng khám một cửa:** tenant đã đủ cô lập. Không bắt user nghĩ về chi nhánh. Không thêm liên kết id. Việc tùy chọn sau: cô lập đường đi một cửa khỏi `x-branch-id` / overlay tồn để gói thường không trả thuế chuỗi.
+- **Chuỗi thật** (chung BN, chung catalog, so cửa, chuyển kho thường xuyên): giữ kiến trúc hiện tại. Có thể thu gọn menu nâng cao (lab, KM, chấm công, PO) trên UI; không đổi biên dữ liệu.
+- **Vài cửa độc lập, thỉnh thoảng san hàng, không chung BN:** không thay chuỗi. Nếu làm sau: phiếu liên cửa với mã đối tác đã ghép cặp hai chiều + duyệt nhận — không dùng id trần làm khóa ghi tồn.
+
+### File / luồng cốt lõi (giữ nguyên)
+
+- Schema: `sql/V043_multi_branch_setup.sql`, chuyển kho Gửi/Nhận `sql/V095_branch_transfer_send_receive.sql`
+- Context / header: `src/contexts/BranchContext.tsx`, remount `_app.tsx`, guard `resolveBranchAccess` trong `src/lib/tenantApi.ts`
+- Catalog + tồn: `src/lib/branches/branchStockOverlay.ts`, trừ/cộng kho `src/lib/branches/transferInventory.ts`
+- Catalog tính năng: nhóm `multi-branch` trong `src/lib/productFeaturesCatalog.ts`
+
+### Không làm
+
+- Không chuyển chuỗi sang nhiều tenant độc lập “chỉ nối bằng id”.
+- Không cho phép ghi tồn / đọc kho chỉ vì biết UUID tenant/branch đối tác.
+- Không rewrite ~40 API và trang chuỗi đang bám `tenant_id` + `branch_id` chỉ để “làm nhẹ” — độ nặng nằm ở path phòng khám lẻ bị rò logic chuỗi, không ở bảng `branches`.
+
+---
+
 ## Mục tiêu refactor trang BN
 
 Tách `src/pages/benh-nhan.tsx` (~2617 dòng) → `src/components/benh-nhan/` + `src/lib/patient/`, page chỉ re-export. Chi tiết: `docs/REFACTOR_PLAN.md`.
