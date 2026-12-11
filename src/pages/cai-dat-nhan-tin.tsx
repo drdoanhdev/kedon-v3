@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { FeatureGate } from '../components/FeatureGate';
 import PageHeader from '../components/PageHeader';
+import { MessagingSetupGuide } from '../components/messaging/MessagingSetupGuide';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import toast from 'react-hot-toast';
 import { Plus, Trash2, RefreshCw, CheckCircle2, AlertCircle, Power, Send } from 'lucide-react';
@@ -215,6 +216,8 @@ function Content() {
           </button>
         }
       />
+
+      <MessagingSetupGuide />
 
       {hasQuickContext && (
         <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 flex flex-col md:flex-row md:items-center gap-3">
@@ -524,6 +527,10 @@ function Content() {
                 placeholder="VD: 257893"
                 className="w-full border rounded px-3 py-2 text-sm"
               />
+              <div className="text-xs text-amber-700 mt-1">
+                Mã lấy từ mẫu ZNS đã duyệt trên Zalo Cloud. Chưa có mẫu? Xem mục hướng dẫn phía trên
+                (từ khóa tạo / duyệt ZNS).
+              </div>
             </Field>
             <Field label="Nội dung mẫu (hỗ trợ [Tên], [Ngày], [Giờ], [PhongKham])">
               <textarea

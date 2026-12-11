@@ -487,11 +487,13 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
       {
         id: 'messaging-automation',
         name: FEATURE_LABELS.messaging_automation,
-        summary: 'Cấu hình Zalo OA, workflow và hàng đợi gửi tin.',
+        summary: 'Cấu hình Zalo OA, workflow ZNS và hàng đợi gửi tin.',
         details: [
-          'Kết nối Zalo OA / kênh nhắn tin',
-          'Kịch bản: xác nhận hẹn, nhắc hẹn, follow-up sau khám',
-          'Theo dõi job queue gửi tin',
+          'Hướng dẫn trong app: checklist + bước Optigo vs Zalo',
+          'Gợi ý từ khóa tìm Google/YouTube cho tạo OA, ZNS, nạp tiền, duyệt mẫu',
+          'Kết nối Zalo OA riêng từng cửa hàng và bật gửi tự động',
+          'Kịch bản: xác nhận hẹn, nhắc hẹn (ZNS theo SĐT + mã template đã duyệt)',
+          'Theo dõi lịch sử gửi (pending / sent / failed)',
         ],
         href: '/cai-dat-nhan-tin',
         featureKey: 'messaging_automation',
