@@ -119,7 +119,6 @@ export default function Header() {
     { href: '/dieu-chuyen-kho', label: 'Điều chuyển kho', icon: ArrowRightLeft, feature: 'branch_transfer' },
     { href: '/ton-kho-chuoi', label: 'Tồn kho chuỗi', icon: BarChart3, feature: 'multi_branch' },
     { href: '/bao-cao-chuoi', label: 'Báo cáo chuỗi', icon: BarChart3, feature: 'chain_reports' },
-    { href: '/tra-cuu-khach-hang', label: 'Tra cứu KH', icon: Search, feature: 'multi_branch' },
   ];
   const avatarMenuItems = allAvatarMenuItems.filter(
     (item) => !item.feature || isModuleEnabled(item.feature)

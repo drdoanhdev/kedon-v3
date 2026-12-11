@@ -8,7 +8,7 @@ export const MOBILE_NAV_TABS: NavTab[] = [
     label: 'Bệnh nhân',
     icon: Users,
     feature: 'patient_management',
-    match: (p) => p.startsWith('/benh-nhan') || p.startsWith('/tra-cuu-khach-hang'),
+    match: (p) => p.startsWith('/benh-nhan'),
   },
   {
     href: '/lich-hen',

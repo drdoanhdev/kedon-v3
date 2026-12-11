@@ -68,7 +68,7 @@ const FALLBACK_PLANS: Plan[] = [
   },
   {
     name: 'Doanh nghiệp', key: 'enterprise', price: '199.000đ', priceNum: 199000, period: '/tháng',
-    features: ['Tất cả tính năng Chuyên nghiệp', 'Quản lý chuỗi cửa hàng', 'Giá: 199K + 79K/chi nhánh thêm', 'Điều chuyển kho giữa chi nhánh', 'Tra cứu khách hàng liên chi nhánh', 'Báo cáo chuỗi tổng hợp', 'Điều chuyển nhân viên', 'Không giới hạn người dùng', 'Hỗ trợ 24/7'],
+    features: ['Tất cả tính năng Chuyên nghiệp', 'Quản lý chuỗi cửa hàng', 'Giá: 199K + 79K/chi nhánh thêm', 'Điều chuyển kho giữa chi nhánh', 'Báo cáo chuỗi tổng hợp', 'Điều chuyển nhân viên', 'Không giới hạn người dùng', 'Hỗ trợ 24/7'],
   },
 ];
 

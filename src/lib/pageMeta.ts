@@ -70,10 +70,6 @@ const pageMetaByPath: PageMetaEntry[] = [
     meta: { title: 'Việc cần làm KH', subtitle: 'Theo dõi công việc chăm sóc' },
   },
   {
-    match: (p) => p.startsWith('/tra-cuu-khach-hang'),
-    meta: { title: 'Tra cứu khách hàng', subtitle: 'Tìm khách hàng toàn hệ thống' },
-  },
-  {
     match: (p) => p.startsWith('/nhac-viec'),
     meta: { title: 'Nhắc việc nội bộ', subtitle: 'Lịch việc và công việc trong ngày' },
   },

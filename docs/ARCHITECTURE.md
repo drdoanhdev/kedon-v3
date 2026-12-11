@@ -30,7 +30,6 @@ Route = tên file (kebab-case). `_app.tsx` là shell (Auth + Branch + axios inte
 | `don-thuoc-mau.tsx` | `/don-thuoc-mau` | Mẫu đơn thuốc |
 | `loc-trung.tsx` | `/loc-trung` | Phát hiện trùng + merge |
 | `lich-hen.tsx` | `/lich-hen` | Lịch hẹn tái khám |
-| `tra-cuu-khach-hang.tsx` | `/tra-cuu-khach-hang` | Tra cứu đa chi nhánh |
 | `quan-ly-ghi-chu-khach-hang.tsx` | `/quan-ly-ghi-chu-khach-hang` | Inbox ghi chú BN |
 | `tien-luong-ksct.tsx` | `/tien-luong-ksct` | Tiên lượng KSCT |
 | `cham-soc-khach-hang.tsx` | `/cham-soc-khach-hang` | CRM (feature-gated) |
@@ -73,7 +72,6 @@ Pattern chung: `requireTenant()` + branch access + `setNoCacheHeaders` + Supabas
 | `/api/dien-tien` | Diễn tiến theo `benhnhanid` |
 | `/api/family-groups/*` | Nhóm gia đình CRUD + members |
 | `/api/recent-activity` | Sync hoạt động gần đây (patient_id) |
-| `/api/branches/patients` | Tra cứu/chuyển BN đa chi nhánh (không dùng route benh-nhan) |
 
 ### Nhóm API khác (ngắn)
 
@@ -162,7 +160,6 @@ flowchart LR
 | `lich-hen.tsx` | R search | — | — | — |
 | `quan-ly-ghi-chu-khach-hang.tsx` | — | R/W branch-wide | — | — |
 | `usePatientSearch` / MobileBottomNav (PAB) | R search + create nhanh | — | — | — (deep link `?new=1` vẫn hỗ trợ) |
-| `tra-cuu-khach-hang` | qua `/api/branches/patients` | — | — | — |
 
 **Create BN:** trang `/benh-nhan` (POST) và PAB (`QuickPatientCreateDialog` → `/api/benh-nhan`, rồi chọn kê kính / kê thuốc / ở lại tìm kiếm). Deep link `?new=1&quick_*` trên `/benh-nhan` giữ nguyên. **Update:** benh-nhan + ke-don + ke-don-kinh. **Delete:** chỉ benh-nhan.
 
@@ -201,7 +198,7 @@ Quyết định sản phẩm (2026-03). Không đập mô hình `tenant` + `bran
 | Biên dữ liệu | `tenant_id` + `branch_id` | Chỉ `tenant_id` |
 | Catalog | Dùng chung (`branch_id` null), tồn theo cửa (`branchStockOverlay`) | Mỗi tenant một danh mục |
 | Chuyển kho | `branch_transfers` nội bộ, cùng `item_id` | Liên kết đối tác / id — khớp mã hàng thủ công |
-| Bệnh nhân | Tra cứu xuyên CN (`/api/branches/patients`) | Hồ sơ tách theo tenant |
+| Bệnh nhân | Chung tenant; `branch_id` gắn CN nhà (tuỳ chọn) | Hồ sơ tách theo tenant |
 | Báo cáo | `/bao-cao-chuoi`, tồn chuỗi | Phải vào từng tài khoản hoặc dựng lại “nhóm chủ” |
 | Gói | `multi_branch` (enterprise) | Mặc định mọi gói |
 

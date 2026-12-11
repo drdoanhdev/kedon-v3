@@ -98,7 +98,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
   {
     id: 'patients',
     title: 'Bệnh nhân & gia đình',
-    description: 'Hồ sơ bệnh nhân, nhóm gia đình, gộp trùng và tra cứu liên chi nhánh.',
+    description: 'Hồ sơ bệnh nhân, nhóm gia đình, gộp trùng và tìm kiếm nhanh.',
     items: [
       {
         id: 'patient-management',
@@ -134,19 +134,6 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         ],
         href: '/loc-trung',
         featureKey: 'patient_management',
-      },
-      {
-        id: 'cross-branch-lookup',
-        name: 'Tra cứu khách hàng liên chi nhánh',
-        summary: 'Tìm khách trên toàn chuỗi; mở hồ sơ và tạo đơn tại CN đang làm việc.',
-        details: [
-          'Tìm kiếm bệnh nhân toàn chuỗi (không cần chuyển hồ sơ)',
-          'Mở hồ sơ / tạo đơn tại chi nhánh hiện tại',
-          'Tab Lịch sử chuỗi trên hồ sơ (đơn + số đo mọi CN)',
-          'Gán chi nhánh nhà chỉ là tuỳ chọn báo cáo',
-        ],
-        href: '/tra-cuu-khach-hang',
-        featureKey: 'multi_branch',
       },
       {
         id: 'global-patient-search',
