@@ -56,7 +56,7 @@ export default function MobileBottomNav() {
     userRole,
   } = useAuth();
   const { branches, currentBranchId, currentBranch, switchBranch, isMultiBranch } = useBranch();
-  const { canAccessFeature, isModuleEnabled } = useFeatureGate();
+  const { canAccessFeature, isModuleEnabled, customerNoun } = useFeatureGate();
   const { pageTabs } = usePageTabsContext();
   const { counts } = useNotificationPolling();
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -113,8 +113,14 @@ export default function MobileBottomNav() {
   const canLoadMoreSearchResults = searchResults.length > searchVisibleCount;
 
   const moreItems = useMemo(
-    () => getMoreMenuItems(currentRole ?? undefined, userRole ?? undefined, isModuleEnabled),
-    [currentRole, userRole, isModuleEnabled]
+    () =>
+      getMoreMenuItems(
+        currentRole ?? undefined,
+        userRole ?? undefined,
+        isModuleEnabled,
+        customerNoun.title
+      ),
+    [currentRole, userRole, isModuleEnabled, customerNoun.title]
   );
 
   const clearFabHoldTimer = useCallback(() => {
@@ -204,10 +210,17 @@ export default function MobileBottomNav() {
     return () => clearTimeout(t);
   }, [showSearch, resetPatientSearch]);
 
+  const tabs = useMemo(
+    () =>
+      MOBILE_NAV_TABS.map((tab) =>
+        tab.href === '/benh-nhan' ? { ...tab, label: customerNoun.title } : tab
+      ),
+    [customerNoun.title]
+  );
+
   if (!user) return null;
   if (HIDDEN_ON_PATHS.has(router.pathname)) return null;
 
-  const tabs = MOBILE_NAV_TABS;
   const isActive = (tab: NavTab) =>
     tab.match ? tab.match(router.pathname) : router.pathname === tab.href;
 

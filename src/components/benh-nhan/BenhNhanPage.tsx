@@ -27,7 +27,7 @@ export default function BenhNhanPage() {
   const router = useRouter();
   const { confirm } = useConfirm();
   const { isMultiBranch } = useBranch();
-  const { isModuleEnabled } = useFeatureGate();
+  const { isModuleEnabled, customerNoun } = useFeatureGate();
   const showMedicine = isModuleEnabled('prescription_medicine');
   const swipeActionWidthPx = showMedicine
     ? SWIPE_ACTION_WIDTH_PX
@@ -138,8 +138,8 @@ export default function BenhNhanPage() {
   });
 
   useEffect(() => {
-    if (typeof document !== 'undefined') document.title = 'Bệnh nhân';
-  }, []);
+    if (typeof document !== 'undefined') document.title = customerNoun.title;
+  }, [customerNoun.title]);
 
   useEffect(() => {
     if (open && !isEditing) {
@@ -254,6 +254,7 @@ export default function BenhNhanPage() {
           namsinhRef={namsinhRef}
           dienthoaiRef={dienthoaiRef}
           diachiRef={diachiRef}
+          title={isEditing ? `Sửa ${customerNoun.title}` : `Thêm ${customerNoun.title}`}
         />
         <PatientNotesDialog
           open={notes.openPatientNotesDialog}

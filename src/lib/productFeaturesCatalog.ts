@@ -62,7 +62,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         name: 'Loại hình kinh doanh',
         summary: 'Ẩn module không dùng theo cửa hàng kính hoặc phòng khám mắt.',
         details: [
-          'Cửa hàng kính: ẩn đơn thuốc, kho thuốc trên menu và hồ sơ',
+          'Cửa hàng kính: ẩn đơn thuốc, kho thuốc; gọi “Khách hàng” thay vì “Bệnh nhân”',
           'Phòng khám mắt: dùng cả kính và thuốc như hiện tại',
           'Đổi được trong Cài đặt phòng khám — dữ liệu cũ không bị xóa',
           'Tenant cũ chưa chọn mặc định là phòng khám mắt (giữ menu thuốc)',

@@ -10,9 +10,11 @@ import {
   type PlanKey,
 } from '../lib/featureConfig';
 import {
+  getCustomerNoun,
   profileHasFeature,
   resolveBusinessProfile,
   type BusinessProfile,
+  type CustomerNoun,
 } from '../lib/businessProfile';
 
 interface FeatureGateResult {
@@ -39,6 +41,8 @@ interface FeatureGateResult {
   isSingleUserPlan: boolean;
   /** Loại hình kinh doanh đã resolve */
   businessProfile: BusinessProfile;
+  /** "Khách hàng" với cửa hàng kính; "Bệnh nhân" với phòng khám */
+  customerNoun: CustomerNoun;
 }
 
 export function useFeatureGate(): FeatureGateResult {
@@ -47,6 +51,7 @@ export function useFeatureGate(): FeatureGateResult {
   const currentPlan = currentTenant?.plan || 'trial';
   const isSingleUserPlan = currentPlan === 'trial' || currentPlan === 'basic';
   const businessProfile = resolveBusinessProfile(currentTenant?.settings ?? null);
+  const customerNoun = getCustomerNoun(businessProfile);
 
   const isModuleEnabled = useCallback(
     (feature: FeatureKey): boolean => {
@@ -111,6 +116,7 @@ export function useFeatureGate(): FeatureGateResult {
       currentRole,
       isSingleUserPlan,
       businessProfile,
+      customerNoun,
     }),
     [
       canAccessFeature,
@@ -123,6 +129,7 @@ export function useFeatureGate(): FeatureGateResult {
       currentRole,
       isSingleUserPlan,
       businessProfile,
+      customerNoun,
     ]
   );
 }

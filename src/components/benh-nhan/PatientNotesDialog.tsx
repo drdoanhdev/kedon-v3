@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import type { BenhNhan, NotesViewMode, PatientNote } from '@/lib/patient/types';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export type NoteFormState = { content: string; note_type: 'important' | 'normal' };
 
@@ -55,6 +56,7 @@ export function PatientNotesDialog({
   onRestoreNote,
   onPurgeNote,
 }: PatientNotesDialogProps) {
+  const { customerNoun } = useFeatureGate();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl p-0 overflow-hidden [&>button]:hidden">
@@ -62,7 +64,7 @@ export function PatientNotesDialog({
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
               <p className="text-lg font-semibold text-gray-900 truncate">{notesPatient?.ten || ''}</p>
-              <p className="text-sm text-gray-500">Ghi chú bệnh nhân</p>
+              <p className="text-sm text-gray-500">Ghi chú {customerNoun.lower}</p>
             </div>
             <div className="flex items-center gap-2">
               <select

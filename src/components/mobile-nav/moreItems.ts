@@ -25,12 +25,13 @@ import type { MoreItem } from './types';
 export function getMoreMenuItems(
   currentRole: string | undefined,
   userRole: string | undefined,
-  isModuleEnabled: (feature: FeatureKey) => boolean = () => true
+  isModuleEnabled: (feature: FeatureKey) => boolean = () => true,
+  patientLabel = 'Bệnh nhân'
 ): MoreItem[] {
   const isOwnerAdmin = currentRole === 'owner' || currentRole === 'admin';
   const items: MoreItem[] = [
     { href: '/', label: 'Trang chủ', icon: Home },
-    { href: '/benh-nhan', label: 'Bệnh nhân', icon: Users, feature: 'patient_management' },
+    { href: '/benh-nhan', label: patientLabel, icon: Users, feature: 'patient_management' },
     { href: '/lich-hen', label: 'Lịch hẹn', icon: CalendarDays, feature: 'appointments' },
     { href: '/don-kinh', label: 'Đơn kính', icon: Glasses, feature: 'prescription_glasses' },
     { href: '/don-thuoc', label: 'Đơn thuốc', icon: FileText, feature: 'prescription_medicine' },

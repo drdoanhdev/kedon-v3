@@ -86,7 +86,7 @@ export default function Header() {
   const notifRef = useRef<HTMLDivElement>(null);
   const taskRef = useRef<HTMLDivElement>(null);
   const { counts } = useNotificationPolling();
-  const { canAccessFeature, isModuleEnabled } = useFeatureGate();
+  const { canAccessFeature, isModuleEnabled, customerNoun } = useFeatureGate();
   const isOwner = currentRole === 'owner';
   const bellBadge = counts.thongBao + counts.tinNhanPlatform;
 
@@ -95,7 +95,7 @@ export default function Header() {
   // Main navigation items — module tắt theo loại hình thì ẩn hẳn (không grey-lock)
   const allMainMenuItems: NavMenuItem[] = [
     { href: '/', label: 'Trang chủ', icon: Home },
-    { href: '/benh-nhan', label: 'Bệnh nhân', icon: Users, feature: 'patient_management' },
+    { href: '/benh-nhan', label: customerNoun.title, icon: Users, feature: 'patient_management' },
     { href: '/don-thuoc', label: 'Đơn thuốc', icon: FileText, feature: 'prescription_medicine' },
     { href: '/don-kinh', label: 'Đơn kính', icon: Glasses, feature: 'prescription_glasses' },
     { href: '/quan-ly-kho', label: 'Kho tròng', icon: Warehouse, feature: 'lens_catalog' },

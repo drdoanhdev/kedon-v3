@@ -114,7 +114,7 @@ export function PatientRecordTabs({
   onSelectFamilyMember,
   showTabBar = true,
 }: PatientRecordTabsProps) {
-  const { isModuleEnabled } = useFeatureGate();
+  const { isModuleEnabled, customerNoun } = useFeatureGate();
   const showMedicine = isModuleEnabled('prescription_medicine');
   const patientId = patient.id;
   const notes = (historyNotesByPatient[patientId!] || []).filter((a) => !a.deleted_at);
@@ -384,7 +384,7 @@ export function PatientRecordTabs({
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-slate-700">
         <ClipboardList className="h-4 w-4 text-blue-600" />
-        <h3 className="text-sm font-semibold">Hồ sơ bệnh nhân</h3>
+        <h3 className="text-sm font-semibold">Hồ sơ {customerNoun.lower}</h3>
       </div>
       <div className="-mx-1 overflow-x-auto px-1">
         <div className="flex min-w-max gap-0.5 border-b border-slate-200">

@@ -29,6 +29,7 @@ import type {
   PatientNote,
 } from '@/lib/patient/types';
 import { PatientRecordTabs, type FilteredDonThuoc } from '@/components/benh-nhan/PatientRecordTabs';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export interface PatientListMobileProps {
   search: string;
@@ -111,6 +112,7 @@ export function PatientListMobile({
   rowsPerPage,
   onRowsPerPageChange,
 }: PatientListMobileProps) {
+  const { customerNoun } = useFeatureGate();
   return (
   <div className="block md:hidden">
           {/* Header Mobile — cùng màu sticky bar trang chủ */}
@@ -160,7 +162,9 @@ export function PatientListMobile({
           <div className="mt-0 -mx-2">
             <div className="space-y-0">
               {paginated.length === 0 ? (
-                <p className="px-2 py-2 text-sm text-gray-500">Không tìm thấy bệnh nhân.</p>
+                <p className="px-2 py-2 text-sm text-gray-500">
+                  Không tìm thấy {customerNoun.lower}.
+                </p>
               ) : (
                 paginated.map((bn, index) => {
                   const isSelected = selectedForMerge.includes(bn.id!);
@@ -310,7 +314,9 @@ export function PatientListMobile({
               />
 
               <div className="mt-2 flex items-center justify-between gap-2 text-xs text-gray-600">
-                <span>{filteredCount} bệnh nhân</span>
+                <span>
+                  {filteredCount} {customerNoun.lower}
+                </span>
                 <div className="flex items-center gap-1.5">
                   <span>/ trang</span>
                   <select

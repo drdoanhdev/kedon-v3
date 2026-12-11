@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Pagination } from '@/components/ui/pagination';
 import type { BenhNhan, ChainHistory, DonKinh, HenKham, PatientNote, SortConfigItem, SortField } from '@/lib/patient/types';
 import { PatientRecordTabs, type FilteredDonThuoc } from '@/components/benh-nhan/PatientRecordTabs';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export interface PatientListDesktopProps {
   search: string;
@@ -90,6 +91,7 @@ export function PatientListDesktop({
   totalPages,
   onListPageChange,
 }: PatientListDesktopProps) {
+  const { customerNoun } = useFeatureGate();
   return (
         <div className="hidden md:block w-full">
           <div className="space-y-2">
@@ -123,7 +125,7 @@ export function PatientListDesktop({
                   disabled={selectedForMerge.length < 2}
                 >
                   <Users className="w-4 h-4 mr-1" />
-                  Gộp bệnh nhân ({selectedForMerge.length})
+                  Gộp {customerNoun.lower} ({selectedForMerge.length})
                 </Button>
 
                 
@@ -141,12 +143,12 @@ export function PatientListDesktop({
               </div>
             </div>
 
-            {/* Tổng số bệnh nhân */}
+            {/* Tổng số bệnh nhân / khách hàng */}
             <div className="text-sm text-muted-foreground">
-              Tổng cộng: {filteredCount} bệnh nhân
+              Tổng cộng: {filteredCount} {customerNoun.lower}
               {selectedForMerge.length > 0 && (
                 <span className="ml-4 text-blue-600 font-medium">
-                  • Đã chọn {selectedForMerge.length} bệnh nhân để gộp
+                  • Đã chọn {selectedForMerge.length} {customerNoun.lower} để gộp
                 </span>
               )}
               {sortConfig.length > 0 && (
@@ -290,7 +292,7 @@ export function PatientListDesktop({
                                 variant="outline"
                                 className="h-7 w-7 p-0"
                                 onClick={() => openPatientNotesManager(bn)}
-                                title="Ghi chú bệnh nhân"
+                                title={`Ghi chú ${customerNoun.lower}`}
                               >
                                 <AlertTriangle className="w-3 h-3" />
                               </Button>
@@ -347,7 +349,7 @@ export function PatientListDesktop({
                     {paginated.length === 0 && (
                       <tr>
                         <td colSpan={10} className="text-center py-2 text-muted-foreground">
-                          Không tìm thấy bệnh nhân.
+                          Không tìm thấy {customerNoun.lower}.
                         </td>
                       </tr>
                     )}

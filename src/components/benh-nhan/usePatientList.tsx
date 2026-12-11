@@ -5,8 +5,10 @@ import { searchByStartsWith } from '@/lib/utils';
 import { fetchBenhNhanList } from '@/lib/patient/api';
 import { parseNgaySinhForSort } from '@/lib/patient/sort';
 import type { BenhNhan, SortField } from '@/lib/patient/types';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export function usePatientList() {
+  const { customerNoun } = useFeatureGate();
   const [benhNhans, setBenhNhans] = useState<BenhNhan[]>([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -41,12 +43,12 @@ export function usePatientList() {
           : error instanceof Error
             ? error.message
             : String(error);
-        toast.error(`Lỗi tải danh sách bệnh nhân: ${message}`);
+        toast.error(`Lỗi tải danh sách ${customerNoun.lower}: ${message}`);
       }
     };
     fetchList();
     return () => abortController.abort();
-  }, [currentPage, rowsPerPage, debouncedSearch]);
+  }, [currentPage, rowsPerPage, debouncedSearch, customerNoun.lower]);
 
   const totalPages = Math.ceil(total / rowsPerPage);
 

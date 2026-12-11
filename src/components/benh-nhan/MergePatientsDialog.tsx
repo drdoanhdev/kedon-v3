@@ -7,6 +7,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import type { BenhNhan } from '@/lib/patient/types';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 export type MergePatientsDialogProps = {
   open: boolean;
@@ -27,15 +28,20 @@ export function MergePatientsDialog({
   setMainPatientId,
   onConfirm,
 }: MergePatientsDialogProps) {
+  const { customerNoun, isModuleEnabled } = useFeatureGate();
+  const showMedicine = isModuleEnabled('prescription_medicine');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Chọn bệnh nhân chính để giữ lại</DialogTitle>
+          <DialogTitle>Chọn {customerNoun.lower} chính để giữ lại</DialogTitle>
         </DialogHeader>
         <div className="py-4">
           <p className="text-sm text-gray-600 mb-4">
-            Chọn bệnh nhân muốn giữ lại. Tất cả đơn thuốc của các bệnh nhân khác sẽ được chuyển cho bệnh nhân này.
+            Chọn {customerNoun.lower} muốn giữ lại.
+            {showMedicine
+              ? ` Tất cả đơn thuốc của các ${customerNoun.lower} khác sẽ được chuyển cho ${customerNoun.lower} này.`
+              : ` Tất cả đơn kính của các ${customerNoun.lower} khác sẽ được chuyển cho ${customerNoun.lower} này.`}
           </p>
           <div className="space-y-3 max-h-96 overflow-y-auto">
             {patients
@@ -90,7 +96,7 @@ export function MergePatientsDialog({
             disabled={!mainPatientId}
             className="bg-green-600 hover:bg-green-700"
           >
-            Gộp bệnh nhân
+            Gộp {customerNoun.lower}
           </Button>
         </DialogFooter>
       </DialogContent>

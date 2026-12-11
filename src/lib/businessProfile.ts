@@ -51,3 +51,18 @@ export function profileHasFeature(
 export function isValidBusinessProfile(value: unknown): value is BusinessProfile {
   return value === 'optical_shop' || value === 'eye_clinic';
 }
+
+/** Thuật ngữ gọi người đến cửa hàng / phòng khám */
+export type CustomerNoun = {
+  /** Viết hoa đầu câu / tiêu đề menu: "Khách hàng" | "Bệnh nhân" */
+  title: string;
+  /** Trong câu thường: "khách hàng" | "bệnh nhân" */
+  lower: string;
+};
+
+export function getCustomerNoun(profile: BusinessProfile): CustomerNoun {
+  if (profile === 'optical_shop') {
+    return { title: 'Khách hàng', lower: 'khách hàng' };
+  }
+  return { title: 'Bệnh nhân', lower: 'bệnh nhân' };
+}
