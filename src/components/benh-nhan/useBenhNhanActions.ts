@@ -7,8 +7,10 @@ import { deleteBenhNhan } from '@/lib/patient/api';
 import { submitPatientForm } from '@/lib/patient/submitPatientForm';
 import { parsePatientSeed } from '@/lib/patientSeed';
 import { pushRecentActivity } from '@/lib/recentActivity';
+import { requireBranchForWrite } from '@/lib/branches/requireBranchForWrite';
 import type { BenhNhan } from '@/lib/patient/types';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
+import { useBranch } from '@/contexts/BranchContext';
 
 type ActivityPatient = {
   id: number;
@@ -46,6 +48,7 @@ export function useBenhNhanActions(options: {
   initialAddFocusRef: MutableRefObject<'ten' | 'namsinh' | 'dienthoai' | 'diachi' | null>;
 }) {
   const { isModuleEnabled } = useFeatureGate();
+  const { isMultiBranch, currentBranchId } = useBranch();
   const defaultHistoryTab = isModuleEnabled('prescription_medicine') ? 'don-thuoc' : 'don-kinh';
 
   const {
@@ -126,6 +129,7 @@ export function useBenhNhanActions(options: {
   );
 
   const openCreatePatientFromSearch = useCallback(() => {
+    if (!requireBranchForWrite(isMultiBranch, currentBranchId)) return;
     const seed = parsePatientSeed(search);
     setIsEditing(false);
     setForm({
@@ -140,10 +144,11 @@ export function useBenhNhanActions(options: {
     else if (!seed.dienthoai) initialAddFocusRef.current = 'dienthoai';
     else initialAddFocusRef.current = 'diachi';
     setOpen(true);
-  }, [search, setIsEditing, setForm, setOpen, initialAddFocusRef]);
+  }, [search, setIsEditing, setForm, setOpen, initialAddFocusRef, isMultiBranch, currentBranchId]);
 
   const handleSubmit = useCallback(async () => {
     if (isSubmitting) return;
+    if (!isEditing && !requireBranchForWrite(isMultiBranch, currentBranchId)) return;
     setIsSubmitting(true);
     try {
       const result = await submitPatientForm({ form, isEditing });
@@ -178,6 +183,8 @@ export function useBenhNhanActions(options: {
     rowsPerPage,
     debouncedSearch,
     isSubmitting,
+    isMultiBranch,
+    currentBranchId,
     setBenhNhans,
     setTotal,
     setOpen,

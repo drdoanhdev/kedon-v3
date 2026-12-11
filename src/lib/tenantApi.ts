@@ -764,6 +764,28 @@ export async function requireFeature(
   return true;
 }
 
+/**
+ * Chặn tạo bản ghi khi tenant multi_branch đang ở chế độ Tất cả chi nhánh (branchId null).
+ * Tenant không có multi_branch: luôn OK (branch_id NULL là bình thường).
+ */
+export async function assertBranchIdForMultiBranchWrite(
+  ctx: TenantContext,
+  res: NextApiResponse,
+  branchId: string | null,
+): Promise<boolean> {
+  if (branchId) return true;
+
+  const billing = await getTenantBilling(ctx.tenantId);
+  const plan = billing?.plan ?? 'trial';
+  if (!planHasFeature(plan, 'multi_branch')) return true;
+
+  res.status(400).json({
+    message: 'Chọn chi nhánh cụ thể trước khi tạo. Chế độ Tất cả chi nhánh chỉ dùng để xem.',
+    code: 'BRANCH_REQUIRED',
+  });
+  return false;
+}
+
 // ===== Trial expiry check =====
 
 /**

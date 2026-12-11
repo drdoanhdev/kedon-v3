@@ -1,6 +1,6 @@
 //src/pages/api/don-kinh/index.ts L1
 import { NextApiRequest, NextApiResponse } from 'next';
-import { requireTenant, checkTrialLimit, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
+import { requireTenant, checkTrialLimit, assertBranchIdForMultiBranchWrite, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
 import { requirePermission, resolveBranchWithPermissions } from '../../../lib/permissions';
 import { withDebtFields, calcDebt, calcKinhProfit } from '../../../lib/debt';
 
@@ -150,6 +150,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!(await requirePermission(ctx, res, 'write_prescription'))) return;
     // Kiểm tra giới hạn trial trước khi tạo đơn mới
     if (!(await checkTrialLimit(ctx, res))) return;
+    if (!(await assertBranchIdForMultiBranchWrite(ctx, res, branchId))) return;
     try {
       const {
         benhnhanid,

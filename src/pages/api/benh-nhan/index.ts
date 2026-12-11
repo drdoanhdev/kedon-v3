@@ -1,6 +1,6 @@
 //src/pages/api/benh-nhan/index.ts giới, năm sinh
 import { NextApiRequest, NextApiResponse } from "next";
-import { requireTenant, resolveBranchAccess, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
+import { requireTenant, resolveBranchAccess, assertBranchIdForMultiBranchWrite, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
 import { requirePermission } from '../../../lib/permissions';
 
 // Định nghĩa interface cho dữ liệu bệnh nhân
@@ -588,6 +588,7 @@ export default async function handler(
   // Handle POST requests
   if (req.method === "POST") {
     if (!(await requirePermission(ctx, res, 'manage_patients'))) return;
+    if (!(await assertBranchIdForMultiBranchWrite(ctx, res, branchId))) return;
     try {
       const { ten, namsinh, dienthoai, diachi, ghichu, gioitinh } = req.body as BenhNhan;
 

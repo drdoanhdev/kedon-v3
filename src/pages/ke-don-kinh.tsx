@@ -16,8 +16,10 @@ import ThiLucInput from '../components/ThiLucInput';
 import ProtectedRoute from '../components/ProtectedRoute';
 import Link from 'next/link';
 import { useAuth } from '../contexts/AuthContext';
+import { useBranch } from '../contexts/BranchContext';
 import { useFooter } from '../contexts/FooterContext';
 import { useFeatureGate } from '../hooks/useFeatureGate';
+import { requireBranchForWrite } from '@/lib/branches/requireBranchForWrite';
 import { isOwnerRole } from '../lib/tenantRoles';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Label } from '../components/ui/label';
@@ -397,6 +399,7 @@ export default function KeDonKinh() {
     void refreshImageTabCount();
   }, [refreshImageTabCount]);
   const { currentRole } = useAuth();
+  const { isMultiBranch, currentBranchId } = useBranch();
   const { isModuleEnabled } = useFeatureGate();
   const showMedicineSwitch = isModuleEnabled('prescription_medicine');
   const { setLai: setFooterLai } = useFooter();
@@ -1574,6 +1577,7 @@ export default function KeDonKinh() {
       toast.error('Không có ID bệnh nhân để lưu đơn kính');
       return;
     }
+    if (!requireBranchForWrite(isMultiBranch, currentBranchId)) return;
     if (!await confirm('Bạn có chắc muốn lưu đơn kính này?')) return;
 
     const gianhapTrong = Math.max(0, Math.round(Number(form.gianhap_trong ?? form.ax_mp) || 0));

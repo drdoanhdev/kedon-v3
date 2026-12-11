@@ -2,7 +2,9 @@ import { useEffect, useRef, type Dispatch, type SetStateAction, type MutableRefO
 import type { NextRouter } from 'next/router';
 import type { BenhNhan } from '@/lib/patient/types';
 import { buildActivityPatientRef, pushRecentActivity } from '@/lib/recentActivity';
+import { requireBranchForWrite } from '@/lib/branches/requireBranchForWrite';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
+import { useBranch } from '@/contexts/BranchContext';
 
 type FocusField = 'ten' | 'namsinh' | 'dienthoai' | 'diachi';
 
@@ -44,6 +46,7 @@ export function useBenhNhanUrlParams(options: {
   } = options;
 
   const { isModuleEnabled } = useFeatureGate();
+  const { isMultiBranch, currentBranchId } = useBranch();
   const defaultHistoryTab = isModuleEnabled('prescription_medicine') ? 'don-thuoc' : 'don-kinh';
 
   const pendingFocusPatientIdRef = useRef<number | null>(null);
@@ -84,6 +87,22 @@ export function useBenhNhanUrlParams(options: {
     const params = new URLSearchParams(window.location.search);
     if (params.get('new') !== '1') return;
 
+    const clearNewParams = () => {
+      params.delete('new');
+      params.delete('quick_name');
+      params.delete('quick_namsinh');
+      params.delete('quick_phone');
+      params.delete('quick_diachi');
+      const queryString = params.toString();
+      const nextUrl = queryString ? `${router.pathname}?${queryString}` : router.pathname;
+      void router.replace(nextUrl, undefined, { shallow: true });
+    };
+
+    if (!requireBranchForWrite(isMultiBranch, currentBranchId)) {
+      clearNewParams();
+      return;
+    }
+
     const quickName = params.get('quick_name')?.trim() ?? '';
     const quickDob = params.get('quick_namsinh')?.trim() ?? '';
     const quickPhone = params.get('quick_phone')?.trim() ?? '';
@@ -109,15 +128,7 @@ export function useBenhNhanUrlParams(options: {
     }
 
     setOpen(true);
-
-    params.delete('new');
-    params.delete('quick_name');
-    params.delete('quick_namsinh');
-    params.delete('quick_phone');
-    params.delete('quick_diachi');
-    const queryString = params.toString();
-    const nextUrl = queryString ? `${router.pathname}?${queryString}` : router.pathname;
-    router.replace(nextUrl, undefined, { shallow: true });
+    clearNewParams();
   }, [router.isReady, router.pathname, router.asPath]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Apply focusId after list loads

@@ -512,6 +512,7 @@ export const PRODUCT_FEATURE_GROUPS: ProductFeatureGroup[] = [
         details: [
           'Tạo / sửa chi nhánh trong chuỗi',
           'Phân công NV (kéo-thả) giữa các chi nhánh',
+          '「Tất cả chi nhánh」 chỉ để xem; thêm bệnh nhân / kê đơn cần chọn chi nhánh cụ thể',
         ],
         href: '/quan-ly-chuoi',
         featureKey: 'multi_branch',

@@ -19,7 +19,9 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { FeatureGate } from '../components/FeatureGate';
 import { useAuth } from '../contexts/AuthContext';
+import { useBranch } from '../contexts/BranchContext';
 import { useFooter } from '../contexts/FooterContext';
+import { requireBranchForWrite } from '@/lib/branches/requireBranchForWrite';
 import { searchByStartsWith } from '@/lib/utils';
 import PrintDonThuoc from '../components/ke-don/PrintDonThuoc';
 import { PatientMobileHeader, PatientDesktopCard } from '../components/PatientPageHeader';
@@ -253,6 +255,7 @@ export default function KeDon() {
   const router = useRouter();
   const benhnhanid = searchParams.get('bn');
   const { loading: authLoading, tenancyLoading, currentTenantId } = useAuth();
+  const { isMultiBranch, currentBranchId } = useBranch();
   const { setLai: setFooterLai } = useFooter();
   const authReady = !authLoading && !tenancyLoading && !!currentTenantId;
   const patientIdNumber = useMemo(() => {
@@ -1164,6 +1167,7 @@ export default function KeDon() {
       toast.error('Vui lòng nhập chẩn đoán và chọn ít nhất một thuốc');
       return;
     }
+    if (!editDonThuocId && !requireBranchForWrite(isMultiBranch, currentBranchId)) return;
     // Clamp paid amount locally to avoid blocking edits when tổng tiền giảm
     const paidClamped = Math.max(0, Math.min(sotienDaThanhToan, tongTien));
     if (sotienDaThanhToan !== paidClamped) {
@@ -1262,7 +1266,7 @@ export default function KeDon() {
       const message = error instanceof Error ? error.message : String(error);
       toast.error(`Lỗi khi lưu đơn thuốc: ${message}`);
     }
-  }, [benhnhanid, chandoan, dsChon, ghiNo, tongTien, sotienDaThanhToan, editDonThuocId, ngayKham, resetForm, draftMediaQueue, startBackgroundDonThuocMediaUpload]);
+  }, [benhnhanid, chandoan, dsChon, ghiNo, tongTien, sotienDaThanhToan, editDonThuocId, ngayKham, resetForm, draftMediaQueue, startBackgroundDonThuocMediaUpload, isMultiBranch, currentBranchId, confirm]);
 
   // Functions cho đơn thuốc mẫu
   const fetchDonThuocMau = useCallback(async () => {
