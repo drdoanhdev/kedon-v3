@@ -138,10 +138,8 @@ export default function BaoCaoPage() {
         const v = calcVat(dt);
         tongHopRows.push([label, fmt(dt), ...(vatConfig.ap_dung_vat ? [fmt(v.tienHang), fmt(v.tienThue)] : []), fmt(lai), fmt(no)]);
       };
-      addRow('Thuốc Mắt', baoCao.mat.doanhthu_thuoc, baoCao.mat.lai_thuoc, baoCao.mat.no_thuoc);
-      addRow('Thủ thuật Mắt', baoCao.mat.doanhthu_thuthuat, baoCao.mat.lai_thuthuat, baoCao.mat.no_thuthuat);
-      addRow('Thuốc TMH', baoCao.tmh.doanhthu_thuoc, baoCao.tmh.lai_thuoc, baoCao.tmh.no_thuoc);
-      addRow('Thủ thuật TMH', baoCao.tmh.doanhthu_thuthuat, baoCao.tmh.lai_thuthuat, baoCao.tmh.no_thuthuat);
+      addRow('Thuốc', tongDT_thuoc, baoCao.mat.lai_thuoc + baoCao.tmh.lai_thuoc, baoCao.mat.no_thuoc + baoCao.tmh.no_thuoc);
+      addRow('Thủ thuật', tongDT_tt, baoCao.mat.lai_thuthuat + baoCao.tmh.lai_thuthuat, baoCao.mat.no_thuthuat + baoCao.tmh.no_thuthuat);
       addRow('Kính', tongDT_kinh, baoCao.kinh.lai, baoCao.kinh.no);
       const vatTong = calcVat(tongDT);
       tongHopRows.push(['TỔNG CỘNG', fmt(tongDT), ...(vatConfig.ap_dung_vat ? [fmt(vatTong.tienHang), fmt(vatTong.tienThue)] : []), fmt(tongLai), fmt(tongNo)]);
@@ -155,10 +153,10 @@ export default function BaoCaoPage() {
 
       // ---------- Sheet 2: Theo ngày ----------
       const chiTiet = [
-        ...baoCao.chi_tiet.mat.thuoc.map(i => ({ ...i, type: 'Thuốc Mắt' })),
-        ...baoCao.chi_tiet.mat.thuthuat.map(i => ({ ...i, type: 'Thủ thuật Mắt' })),
-        ...baoCao.chi_tiet.tmh.thuoc.map(i => ({ ...i, type: 'Thuốc TMH' })),
-        ...baoCao.chi_tiet.tmh.thuthuat.map(i => ({ ...i, type: 'Thủ thuật TMH' })),
+        ...baoCao.chi_tiet.mat.thuoc.map(i => ({ ...i, type: 'Thuốc' })),
+        ...baoCao.chi_tiet.mat.thuthuat.map(i => ({ ...i, type: 'Thủ thuật' })),
+        ...baoCao.chi_tiet.tmh.thuoc.map(i => ({ ...i, type: 'Thuốc' })),
+        ...baoCao.chi_tiet.tmh.thuthuat.map(i => ({ ...i, type: 'Thủ thuật' })),
         ...baoCao.chi_tiet.kinh.map(i => ({ ...i, type: 'Kính' })),
       ].sort((a, b) => a.ngay.localeCompare(b.ngay));
 

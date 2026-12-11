@@ -2,7 +2,8 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { requireTenant, resolveBranchAccess, supabaseAdmin as supabase, setNoCacheHeaders } from '../../../lib/tenantApi';
 import { requirePermission } from '../../../lib/permissions';
-import { QUERY_MAX_ROWS, RATE_LIMITS } from '../../../lib/apiLimits';
+import { RATE_LIMITS } from '../../../lib/apiLimits';
+import { fetchAllRecords } from '../../../lib/fetchAllRecords';
 import { enforceRateLimit, tenantUserRateLimitKey } from '../../../lib/rateLimit';
 
 type ChiTietItem = {
@@ -42,46 +43,6 @@ type ChiTietThuoc = {
     donvitinh: string;
     la_thu_thuat?: boolean;
   };
-};
-
-// Hàm helper để lấy tất cả dữ liệu (vượt qua giới hạn 1000 records)
-const getAllRecords = async <T>(query: any, tableName: string, timestamp: number): Promise<T[]> => {
-  const batchSize = 1000;
-  let allData: T[] = [];
-  let start = 0;
-  let hasMore = true;
-  let maxRecords = QUERY_MAX_ROWS;
-
-  while (hasMore && allData.length < maxRecords) {
-    const { data, error, count } = await query
-      .range(start, start + batchSize - 1);
-    
-    if (error) {
-      console.error(`Lỗi truy vấn ${tableName}:`, error);
-      throw new Error(`Lỗi truy vấn ${tableName}: ${error.message}`);
-    }
-    
-    if (data && data.length > 0) {
-      allData = allData.concat(data);
-      console.log(`📦 [${timestamp}] ${tableName} batch ${Math.floor(start/batchSize) + 1}: ${data.length} records (total: ${allData.length})`);
-    }
-    
-    hasMore = data && data.length === batchSize;
-    start += batchSize;
-    
-    // Tránh vòng lặp vô hạn và timeout
-    if (start > maxRecords) {
-      console.warn(`⚠️ [${timestamp}] Reached maximum query limit for ${tableName} (${maxRecords} records)`);
-      break;
-    }
-  }
-
-  if (allData.length >= maxRecords) {
-    console.warn(`⚠️ [${timestamp}] Warning: ${tableName} data truncated at ${maxRecords} records`);
-  }
-
-  console.log(`✅ [${timestamp}] Completed ${tableName} query: ${allData.length} total records`);
-  return allData;
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -141,7 +102,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     console.log(`🔄 [${timestamp}] Querying DonThuoc (all records)...`);
-    const donThuocs = await getAllRecords<DonThuoc>(queryThuoc, 'DonThuoc', timestamp);
+    const donThuocs = await fetchAllRecords<DonThuoc>(queryThuoc, {
+      tableName: 'DonThuoc',
+      logPrefix: String(timestamp),
+    });
     console.log(`✅ [${timestamp}] DonThuoc found:`, donThuocs?.length || 0, 'records (total)');
 
     // Lấy chi tiết đơn thuốc và thông tin thuốc
@@ -163,7 +127,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .select('donthuocid, soluong, don_gia_ban, don_gia_von, thuoc:thuocid(giaban, gianhap, donvitinh, la_thu_thuat)')
           .in('donthuocid', idBatch);
         
-        const batchData = await getAllRecords<ChiTietThuoc>(queryChiTiet, `ChiTietDonThuoc-batch-${idBatches.indexOf(idBatch) + 1}`, timestamp);
+        const batchData = await fetchAllRecords<ChiTietThuoc>(queryChiTiet, {
+          tableName: `ChiTietDonThuoc-batch-${idBatches.indexOf(idBatch) + 1}`,
+          logPrefix: String(timestamp),
+        });
         chiTietThuocs = chiTietThuocs.concat(batchData);
       }
       
@@ -181,7 +148,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (branchId) queryKinh = queryKinh.eq('branch_id', branchId);
 
-    const donKinhs = await getAllRecords<DonKinh>(queryKinh, 'DonKinh', timestamp);
+    const donKinhs = await fetchAllRecords<DonKinh>(queryKinh, {
+      tableName: 'DonKinh',
+      logPrefix: String(timestamp),
+    });
     console.log(`✅ [${timestamp}] DonKinh found:`, donKinhs?.length || 0, 'records (total)');
 
     // Tổng hợp dữ liệu
