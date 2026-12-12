@@ -43,6 +43,8 @@ import {
 } from '@/lib/media/backgroundUploadPersistence';
 import { uploadPrescriptionMediaQueue } from '@/lib/media/uploadPrescriptionMedia';
 import { useMobileHeaderCollapse } from '@/hooks/useMobileHeaderCollapse';
+import { EditPatientDialog } from '@/components/benh-nhan/EditPatientDialog';
+import type { BenhNhan as PatientFormBenhNhan } from '@/lib/patient/types';
 
 interface Thuoc {
   id: number;
@@ -1411,37 +1413,19 @@ export default function KeDon() {
     setOpenEditPatient(true);
   };
 
-  // Validate and save patient info
-  const savePatientInfo = async () => {
-    if (!patientForm) return;
-    const { ten, namsinh, diachi } = patientForm;
-    if (!ten || !namsinh || !diachi) {
-      toast.error('Họ tên, năm/ngày sinh và địa chỉ là bắt buộc!');
-      return;
-    }
-    const namsinhStr = namsinh.trim();
-    if (!/^\d{4}$/.test(namsinhStr) && !/^\d{2}\/\d{2}\/\d{4}$/.test(namsinhStr)) {
-      toast.error('Năm sinh phải là yyyy hoặc dd/mm/yyyy');
-      return;
-    }
-    try {
-      const payload = {
-        ...patientForm,
-        namsinh: namsinhStr,
-        gioitinh: patientForm.gioitinh?.trim() || null,
-      };
-      await axios.put('/api/benh-nhan', payload);
-      toast.success('Đã cập nhật thông tin bệnh nhân');
-      setBenhNhan(payload);
-      setOpenEditPatient(false);
-    } catch (error: unknown) {
-      const message = axios.isAxiosError(error)
-        ? error.response?.data?.message || error.message
-        : error instanceof Error
-          ? error.message
-          : String(error);
-      toast.error(`Lỗi khi cập nhật bệnh nhân: ${message}`);
-    }
+  const handlePatientSaved = (saved: PatientFormBenhNhan) => {
+    if (typeof saved.id !== 'number') return;
+    setBenhNhan({
+      id: saved.id,
+      mabenhnhan: saved.mabenhnhan,
+      ten: saved.ten,
+      namsinh: saved.namsinh,
+      gioitinh: saved.gioitinh,
+      dienthoai: saved.dienthoai,
+      diachi: saved.diachi,
+      tuoi: saved.tuoi,
+      ghichu: saved.ghichu,
+    });
   };
 
   // Inline search box rendered tại vị trí nút "+ Thêm thuốc vào đơn" trên mobile
@@ -2974,58 +2958,15 @@ export default function KeDon() {
     </aside>
   </div>
       </div>
-      {/* Edit Patient Dialog */}
-      <Dialog open={openEditPatient} onOpenChange={setOpenEditPatient}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Sửa thông tin bệnh nhân</DialogTitle>
-            {patientForm?.id && (
-              <div className="text-sm text-gray-500">ID: {patientForm.id}</div>
-            )}
-          </DialogHeader>
-          <div className="space-y-2 py-2">
-            <Label>Họ Tên *</Label>
-            <Input
-              value={patientForm?.ten || ''}
-              onChange={(e) => setPatientForm((prev) => prev ? { ...prev, ten: e.target.value } as BenhNhan : prev)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); savePatientInfo(); } }}
-            />
-            <Label>Năm sinh hoặc ngày sinh (yyyy hoặc dd/mm/yyyy) *</Label>
-            <Input
-              value={patientForm?.namsinh || ''}
-              onChange={(e) => setPatientForm((prev) => prev ? { ...prev, namsinh: e.target.value } as BenhNhan : prev)}
-              placeholder="VD: 1980 hoặc 01/01/1980"
-              onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); savePatientInfo(); } }}
-            />
-            <Label>Giới tính</Label>
-            <select
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              value={patientForm?.gioitinh || ''}
-              onChange={(e) => setPatientForm((prev) => prev ? { ...prev, gioitinh: e.target.value } as BenhNhan : prev)}
-            >
-              <option value="">— Chưa chọn —</option>
-              <option value="Nam">Nam</option>
-              <option value="Nữ">Nữ</option>
-            </select>
-            <Label>Điện Thoại</Label>
-            <Input
-              value={patientForm?.dienthoai || ''}
-              onChange={(e) => setPatientForm((prev) => prev ? { ...prev, dienthoai: e.target.value } as BenhNhan : prev)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); savePatientInfo(); } }}
-            />
-            <Label>Địa Chỉ *</Label>
-            <Input
-              value={patientForm?.diachi || ''}
-              onChange={(e) => setPatientForm((prev) => prev ? { ...prev, diachi: e.target.value } as BenhNhan : prev)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); savePatientInfo(); } }}
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setOpenEditPatient(false)}>Hủy</Button>
-            <Button onClick={savePatientInfo}>Lưu</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <EditPatientDialog
+        open={openEditPatient}
+        onOpenChange={(next) => {
+          setOpenEditPatient(next);
+          if (!next) setPatientForm(null);
+        }}
+        patient={patientForm}
+        onSaved={handlePatientSaved}
+      />
 
       {/* Notes Management Dialog */}
       <Dialog open={openNotesDialog} onOpenChange={(v) => { setOpenNotesDialog(v); if (!v) { setEditingNoteId(null); setNoteFormContent(''); setNoteFormType('normal'); } }}>
